@@ -242,7 +242,7 @@ Pipeline aşağıdaki işlemleri gerçekleştirmek üzere hazırlanmıştır:
 
 Pipeline push ve main branch'ine yönelik pull request işlemlerinde otomatik olarak çalışacak şekilde yapılandırılmıştır.
 
-GitHub Actions sonuçları henüz doğrulanmamıştır.
+PR #1 için otomatik testler, bağımlılık kontrolleri ve Docker imajının derlenmesi başarıyla tamamlandı. [CENG413 CI #2](https://github.com/emirkahyaogluu/ceng413-term-project/actions/runs/48982700681)
 
 ## Local Verification Results
 
@@ -261,7 +261,7 @@ GitHub Actions sonuçları henüz doğrulanmamıştır.
 | Readiness check | HTTP 200 |
 | PostgreSQL bağlantısı | Başarılı |
 | Docker web arayüzü | Başarılı |
-| GitHub Actions | Doğrulama bekliyor |
+| GitHub Actions | PR #1 için başarılı (`21a7575`) |
 | VibeHub deployment | Bekliyor |
 
 ## AI Usage

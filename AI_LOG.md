@@ -13,7 +13,8 @@ Yapay zekâ katkıları, yapılan düzeltmeler ve gözlenen hatalar burada tutul
 | 2026-12-12 | ChatGPT | Yerel testlerin doğrulanması | Mevcut test kodları ve PostgreSQL bağlantısı incelendi. Ayrı geliştirme branch'i oluşturuldu ve otomatik testler yeniden çalıştırıldı. | 21 testin tamamı 11.93 saniyede başarıyla geçti. Başarısız veya atlanan test bulunmadı. |
 | 2026-12-12 | ChatGPT | Docker altyapısı | Gunicorn, multi-stage Dockerfile ve .dockerignore eklendi. Python image sürümü sabitlendi ve non-root kullanıcı tanımlandı. | Docker build 32.6 saniyede başarıyla tamamlandı. Container healthy durumuna ulaştı ve UID 65532 doğrulandı. |
 | 2026-12-12 | ChatGPT | Health ve veritabanı bağlantı testleri | Docker container yerel PostgreSQL ağına bağlandı. Health, readiness ve web arayüzü kontrolleri yapıldı. | Veritabanı tanımlanmadan readyz beklenen şekilde 503 döndü. Bağlantı sağlandıktan sonra healthz ve readyz 200 döndü. Mevcut proje kayıtlarının web arayüzünde görüntülendiği doğrulandı. |
-| 2026-12-12 | ChatGPT | GitHub Actions CI/CD | PostgreSQL test servisi, pytest, pip check, pip-audit ve Docker build aşamalarını içeren CI workflow hazırlandı. | ci.yml dosyasının konumuyla ilgili hata terminal komutlarıyla giderildi. Pipeline henüz GitHub üzerinde çalıştırılmadı. |
+| 2026-12-12 | ChatGPT | GitHub Actions CI/CD | PostgreSQL test servisi, pytest, pip check, pip-audit ve Docker build aşamalarını içeren CI workflow hazırlandı. | ci.yml dosyasının konumuyla ilgili hata terminal komutlarıyla giderildi. Çalıştırma sonucu sonraki satırda kayıtlı. |
+| 2026-12-12 | OpenAI Codex | PR #1 için CI doğrulaması | `21a7575` commit’i için GitHub Actions sonucunu ve yerel PostgreSQL testlerini kontrol ettim. | Yerelde 21 test geçti. GitHub’da testler, bağımlılık tutarlılığı kontrolü, pip-audit taraması ve Docker imajının derlenmesi başarılı. [CENG413 CI #2](https://github.com/emirkahyaogluu/ceng413-term-project/actions/runs/48982700681) |
 
 ## Doğrulama Sonuçları
 
@@ -31,11 +32,11 @@ Yapay zekâ katkıları, yapılan düzeltmeler ve gözlenen hatalar burada tutul
 - Readiness check: 200 OK
 - Yerel PostgreSQL bağlantısı: Başarılı
 - Docker üzerinden web arayüzü: Başarılı
-- GitHub Actions: Hazırlandı, henüz çalıştırılmadı
+- GitHub Actions çalıştırması #2 başarılı (PR #1, `21a7575`).
 - VibeHub deployment: Henüz tamamlanmadı
 
 ## Genel Değerlendirme
 
-Bu kayıt, uygulamanın geliştirilmesini, yerel testlerini, Docker altyapısını ve CI/CD hazırlıklarını kapsar.
+Bu kayıt, uygulamanın geliştirilmesini, yerel testlerini, Docker altyapısını ve GitHub Actions kontrollerini kapsar.
 
-Yapay zekâ tarafından önerilen kodlar yerel ortamda çalıştırılmış ve ilgili test sonuçları kontrol edilmiştir. Ekip tarafından kapsamlı kod incelemesi, GitHub Actions doğrulaması, güvenlik taraması ve VibeHub deployment işlemleri henüz tamamlanmamıştır.
+Yapay zekâ tarafından önerilen kodlar yerel ortamda çalıştırılmış ve ilgili test sonuçları kontrol edilmiştir. Ekip incelemesi ve VibeHub’a yayınlama sonraki adımlardır.
