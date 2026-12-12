@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><h1>Projeler</h1><a class="primary" href="{{ url_for('.project_form') }}">+ Yeni proje</a></div>
+<nav class="tabs" aria-label="Proje durumu">
+  <a {% if not archived %}aria-current="page"{% endif %} href="{{ url_for('.index') }}">Aktif</a>
+  <a {% if archived %}aria-current="page"{% endif %} href="{{ url_for('.index', view='archived') }}">Arşiv</a>
+</nav>
+{% if projects %}
+<ul class="rows">
+{% for p in projects %}
+<li><div><a class="item" href="{{ url_for('.detail', project_id=p.id) }}">{{ p.name }}</a>
+{% if p.description %}<p>{{ p.description }}</p>{% endif %}</div><span class="meta">{{ p.epic_count }} aktif epic</span></li>
+{% endfor %}
+</ul>
+{% else %}
+<section class="empty"><h2>{{ 'Arşivde proje yok' if archived else 'Henüz proje yok' }}</h2>
+{% if not archived %}<p>İlk projeni oluşturduğunda epic’lerini buradan takip edebilirsin.</p><a href="{{ url_for('.project_form') }}">Proje oluştur →</a>{% endif %}</section>
+{% endif %}
+{% endblock %}

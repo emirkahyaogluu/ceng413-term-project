@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% set project_form = kind == 'project' %}
+{% set heading = ('Projeyi düzenle' if editing else 'Yeni proje') if project_form else ('Epic’i düzenle' if editing else 'Yeni epic') %}
+{% set back_url = url_for('.detail', project_id=project.id) if project else url_for('.index') %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ back_url }}">← {{ project.name if project else 'Projeler' }}</a>
+<div class="form-wrap"><h1>{{ heading }}</h1>
+<form method="post" class="editor">
+  <input type="hidden" name="form_token" value="{{ form_token }}">
+  <label for="name">{{ 'Proje adı' if project_form else 'Epic adı' }}</label>
+  <input id="name" name="name" required maxlength="120" value="{{ data.name|default('') }}" {% if errors.name %}aria-invalid="true" aria-describedby="err-name"{% endif %}>
+  {% if errors.name %}<p class="error" id="err-name">{{ errors.name }}</p>{% endif %}
+  <label for="description">Açıklama <small>(isteğe bağlı)</small></label>
+  <textarea id="description" name="description" maxlength="2000" rows="4" {% if errors.description %}aria-invalid="true" aria-describedby="err-description"{% endif %}>{{ data.description|default('') }}</textarea>
+  {% if errors.description %}<p class="error" id="err-description">{{ errors.description }}</p>{% endif %}
+  {% if not project_form %}<label for="priority">Öncelik</label>
+  <select id="priority" name="priority" {% if errors.priority %}aria-invalid="true" aria-describedby="err-priority"{% endif %}>{% for key,label in priorities.items() %}<option value="{{ key }}" {% if data.priority == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  {% if errors.priority %}<p class="error" id="err-priority">{{ errors.priority }}</p>{% endif %}{% endif %}
+  <div class="actions"><button class="primary" type="submit">{{ 'Değişiklikleri kaydet' if editing else ('Proje oluştur' if project_form else 'Epic ekle') }}</button><a href="{{ back_url }}">Vazgeç</a></div>
+</form>
+{% if editing %}<details><summary>{{ 'Projeyi' if project_form else 'Epic’i' }} arşivle</summary><p>Arşivlenen kayıt saklanır ve düzenlemeye kapanır.{% if project_form %} Bu projedeki epic’ler de düzenlemeye kapanır.{% endif %}</p>
+<form method="post" action="{{ url_for('.archive_project', project_id=project.id) if project_form else url_for('.archive_epic', project_id=project.id, epic_id=epic_id) }}">
+<input type="hidden" name="form_token" value="{{ form_token }}"><button type="submit" class="secondary">Arşive taşı</button></form></details>{% endif %}</div>
+{% endblock %}

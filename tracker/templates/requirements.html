@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Gereksinimler · {{ epic.name }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('.detail', project_id=project.id, view='archived') if epic.archived else url_for('.detail', project_id=project.id) }}">← {{ project.name }}</a>
+<p class="meta">{{ epic.name }}</p>
+<div class="heading"><h1>Gereksinimler</h1>
+{% if not project.archived and not epic.archived %}
+<a class="primary" href="{{ url_for('.requirement_form', project_id=project.id, epic_id=epic.id) }}">+ Gereksinim ekle</a>
+{% endif %}</div>
+{% if items or query %}
+<form class="requirement-search" method="get" role="search">
+  <label for="q">Gereksinim veya kabul kriteri ara</label>
+  <div class="row-links"><input id="q" name="q" type="search" maxlength="120" value="{{ query }}"><button class="secondary">Ara</button>
+  {% if query %}<a href="{{ url_for('.requirements', project_id=project.id, epic_id=epic.id) }}">Temizle</a>{% endif %}</div>
+</form>
+{% endif %}
+{% if items %}<ul class="rows">{% for item in items %}
+<li id="req-{{ item.id }}"><div><span class="meta">REQ-{{ item.id }}</span> <span class="pill">{{ statuses[item.id] }}</span><h2>{{ item.name }}</h2>
+<p><strong>Kabul kriteri</strong></p><p>{{ item.acceptance_criteria }}</p></div>
+<div class="row-links"><a href="{{ url_for('projects.cases.index', project_id=project.id, epic_id=epic.id, req_id=item.id) }}" aria-label="REQ-{{ item.id }} test senaryoları">Test senaryoları</a>
+{% if not project.archived and not epic.archived %}<a href="{{ url_for('.requirement_form', project_id=project.id, epic_id=epic.id, req_id=item.id) }}" aria-label="REQ-{{ item.id }} gereksinimini düzenle">Düzenle</a>{% endif %}</div></li>
+{% endfor %}</ul>{% else %}<div class="empty"><h2>{{ 'Aramana uyan gereksinim yok' if query else 'Bu epic’te henüz gereksinim yok' }}</h2></div>{% endif %}
+{% endblock %}

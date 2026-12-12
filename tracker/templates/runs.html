@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Test sonucu · TC-{{ case_id }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('projects.cases.index', project_id=project_id, epic_id=epic_id, req_id=req_id, _anchor='case-' ~ case_id) }}">← REQ-{{ req_id }} / Test senaryoları</a>
+<div class="form-wrap">
+  <h1>TC-{{ case_id }} · Test sonucu</h1>
+  <p class="description">{{ case.name }}</p>
+  {% if not case.archived %}
+  <form method="post" class="editor">
+    <input type="hidden" name="form_token" value="{{ form_token }}">
+    <input type="hidden" name="submission_id" value="{{ submission_id }}">
+    {% if errors %}<ul class="error" role="alert">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <label for="run-sprint">Sprint</label>
+    <select id="run-sprint" name="sprint_id"><option value="">Sprint dışında</option>
+      {% for item in sprints %}<option value="{{ item.id }}"{% if item.id|string == sprint %} selected{% endif %}>{{ item.name }}</option>{% endfor %}
+    </select>
+    {% for step in steps %}
+    <fieldset class="case-step"><legend>Adım {{ step.position }}</legend>
+      <p>{{ step.action }}</p><p class="description"><strong>Beklenen sonuç</strong> · {{ step.expected_result }}</p>
+      <label for="result-{{ step.id }}">Adım {{ step.position }} sonucu</label>
+      <select id="result-{{ step.id }}" name="result_{{ step.id }}" required><option value="">Sonuç seç</option>
+        {% for value, label in outcomes.items() %}<option value="{{ value }}"{% if selected.get(step.id) == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </fieldset>
+    {% endfor %}
+    <div class="actions"><button class="primary">Test sonucunu kaydet</button></div>
+  </form>
+  {% endif %}
+  <section class="section"><h2>Test geçmişi</h2>
+    {% for id, rows in runs.items() %}{% set run = rows[0] %}
+    <article class="case-card" id="run-{{ id }}">
+      <div class="heading"><h3>{{ run.sprint_name or 'Sprint dışında' }}</h3><strong>{{ run_outcomes[run.outcome] }}</strong></div>
+      <p class="meta">{{ run.recorded_at.strftime('%d.%m.%Y %H:%M') }} (TSİ)</p>
+      <ol>{% for row in rows %}<li>{{ row.action }} · <strong>{{ outcomes[row.step_outcome] }}</strong></li>{% endfor %}</ol>
+    </article>
+    {% else %}<p class="description">Henüz sonuç kaydedilmedi.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ data.name if sprint_id else 'Yeni sprint' }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('projects.detail', project_id=project.id) }}">← {{ project.name }}</a>
+<div class="form-wrap">
+  <h1>{{ 'Yeni sprint' if not sprint_id else data.name if project.archived else 'Sprint planını düzenle' }}</h1>
+  {% if project.archived %}
+    <p class="description">{{ states[data.state] }} · Arşivdeki proje</p>
+  {% else %}
+  <form method="post" class="editor">
+    <input type="hidden" name="form_token" value="{{ form_token }}">
+    {% if sprint_id %}<input type="hidden" name="version" value="{{ data.version }}">{% endif %}
+    {% if errors %}<ul class="error" role="alert">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <label for="sprint-name">Sprint adı</label>
+    <input id="sprint-name" name="name" maxlength="120" required value="{{ data.name }}">
+    <label for="sprint-state">Durum</label>
+    <select id="sprint-state" name="state">
+      {% for value, label in states.items() %}<option value="{{ value }}"{% if data.state == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <fieldset class="case-step sprint-choices"><legend>Sprinte dahil edilecek gereksinimler</legend>
+      {% for item in choices %}
+      <label><input type="checkbox" name="requirement_id" value="{{ item.id }}"{% if item.id|string in selected %} checked{% endif %}>
+        <span>REQ-{{ item.id }} · {{ item.name }}<small>{{ item.epic_name }}{% if item.archived %} · Arşivde{% endif %}</small></span>
+      </label>
+      {% else %}<p>Bu projede seçilebilecek gereksinim yok.</p>{% endfor %}
+    </fieldset>
+    <div class="actions"><button class="primary" type="submit">{{ 'Değişiklikleri kaydet' if sprint_id else 'Sprint oluştur' }}</button>
+    <a href="{{ url_for('projects.detail', project_id=project.id) }}">Vazgeç</a></div>
+  </form>
+  {% endif %}
+  {% if sprint_id %}
+  <section class="section"><h2>Sprint test sonuçları</h2>
+    <ul class="rows">{% for item in choices if item.assigned %}
+      <li><a href="{{ url_for('projects.cases.index', project_id=project.id, epic_id=item.epic_id, req_id=item.id) }}">REQ-{{ item.id }} · {{ item.name }}</a>
+      <strong>{{ statuses[item.id] }}</strong></li>
+    {% else %}<li>Bu sprinte henüz gereksinim eklenmedi.</li>{% endfor %}</ul>
+  </section>{% endif %}
+</div>
+{% endblock %}

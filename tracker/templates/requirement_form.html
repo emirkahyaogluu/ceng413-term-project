@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% set heading = 'Gereksinimi düzenle' if editing else 'Yeni gereksinim' %}
+{% set list_url = url_for('.requirements', project_id=project.id, epic_id=epic.id) %}
+{% block title %}{{ heading }} · {{ epic.name }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ list_url }}">← {{ epic.name }} / Gereksinimler</a>
+<div class="form-wrap"><h1>{{ heading }}</h1>
+<form method="post" class="editor">
+  <input type="hidden" name="form_token" value="{{ form_token }}">
+  <label for="name">Gereksinim</label>
+  <input id="name" name="name" required maxlength="120" value="{{ data.name|default('') }}" {% if errors.name %}aria-invalid="true" aria-describedby="err-name"{% endif %}>
+  {% if errors.name %}<p class="error" id="err-name">{{ errors.name }}</p>{% endif %}
+  <label for="criteria">Kabul kriteri</label>
+  <textarea id="criteria" name="acceptance_criteria" required maxlength="2000" rows="4" aria-describedby="criteria-help{% if errors.acceptance_criteria %} err-criteria{% endif %}" {% if errors.acceptance_criteria %}aria-invalid="true"{% endif %}>{{ data.acceptance_criteria|default('') }}</textarea>
+  <p id="criteria-help">Gereksinimin karşılandığını gösteren, test edilebilir sonucu yaz.</p>
+  {% if errors.acceptance_criteria %}<p class="error" id="err-criteria">{{ errors.acceptance_criteria }}</p>{% endif %}
+  <div class="actions"><button class="primary" type="submit">{{ 'Değişiklikleri kaydet' if editing else 'Gereksinimi kaydet' }}</button><a href="{{ list_url }}">Vazgeç</a></div>
+</form></div>
+{% endblock %}

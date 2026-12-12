@@ -1,0 +1,45 @@
+"""PostgreSQL access and the explicit schema setup command."""
+
+from pathlib import Path
+
+import click
+import psycopg
+from flask import abort, current_app
+from flask.cli import with_appcontext
+from psycopg.rows import dict_row
+from werkzeug.exceptions import ServiceUnavailable
+
+
+def connect():
+    url = current_app.config["DATABASE_URL"]
+    if not url:
+        raise ServiceUnavailable("Veritabanı bağlantısı tanımlanmamış.")
+    return psycopg.connect(
+        url, connect_timeout=current_app.config["DATABASE_CONNECT_TIMEOUT"],
+        row_factory=dict_row,
+    )
+
+
+def project_row(conn, project_id, *, for_write=False):
+    query = "SELECT id, name, description, archived FROM projects WHERE id = %s"
+    if for_write:
+        query += " FOR UPDATE"
+    project = conn.execute(query, (project_id,)).fetchone()
+    if project is None:
+        abort(404)
+    if for_write and project["archived"]:
+        abort(409, "Arşivdeki projeyi değiştiremezsin.")
+    return project
+
+
+@click.command("init-db")
+@with_appcontext
+def init_db():
+    """Create missing tracker tables without changing existing records."""
+    schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
+    try:
+        with connect() as conn:
+            conn.execute(schema)
+    except (psycopg.Error, ServiceUnavailable):
+        raise click.ClickException("Veritabanı hazırlanamadı. DATABASE_URL ve veritabanı bağlantısını kontrol edin.") from None
+    click.echo("Tracker tabloları hazır.")

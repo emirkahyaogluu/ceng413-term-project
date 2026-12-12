@@ -1,0 +1,41 @@
+# AI Use Log
+
+Yapay zekâ katkıları, yapılan düzeltmeler ve gözlenen hatalar burada tutulur. Yapay zekâ ile üretilen kod da projenin test ve güvenlik kontrollerinden geçmelidir. Ekip, teslim edilen kodu açıklayabilmelidir.
+
+| Tarih | Araç | Görev | Yapılan değişiklik / kontrol | Gözlenen hata ve düzeltme |
+| --- | --- | --- | --- | --- |
+| 2026-12-12 | OpenAI Codex | Mevcut projeyi bulma ve ilk Flask iskeletini hazırlama | Gerçek Git checkout bulundu; TermProject.pptx gereksinimleri okundu. Flask başlangıcı, sağlık kontrolleri, PostgreSQL ortam ayarı, pytest altyapısı ve çalıştırma belgeleri hazırlandı. | İlk çalışma klasörünün repo olduğu varsayıldı; klasör boş çıkınca masaüstündeki gerçek checkout bulundu. Sunum metnini çıkartırken CP1254 kodlama hatası oluştu; çıktı UTF-8 olarak ayarlanıp okuma tamamlandı. |
+| 2026-12-12 | OpenAI Codex | Proje ve epic kayıtları | PostgreSQL tabloları, yerel Compose ayarları, listeleme, oluşturma, düzenleme, öncelik ve arşiv formları eklendi. | İlk test çalışmasında kısıtlı ortam Docker ağına ulaşamadı. Yerel ağ erişimiyle gerçek PostgreSQL 16.15 üzerinde çalıştırılan 13 test geçti. |
+| 2026-12-12 | OpenAI Codex | Epic altında işlevsel gereksinim ve kabul kriteri | PostgreSQL tablosu, oluşturma ve düzenleme formu, epic bazında listeleme ve metin araması eklendi. | Ayrı test şemalarında oturumlar arası kalıcılık, yanlış epic üzerinden düzenleme ve arşivde yazma kontrolleri dahil 15 test geçti. |
+| 2026-12-12 | OpenAI Codex | Gereksinime bağlı test senaryosu | Sıralı işlemler, beklenen sonuçlar ve senaryo kopyalama eklendi. | PostgreSQL üzerinde 17 test geçti. Eksik adım, başka gereksinime ait kopya ve arşive yazma kontrolleri doğrulandı. |
+| 2026-12-12 | OpenAI Codex | Sprint planlaması | Projeye sprint oluşturma, gereksinim ekleyip çıkarma ve durum güncelleme eklendi. | Yerel PostgreSQL üzerinde 19 test geçti. Testler başka projeden seçim, eşzamanlı düzenleme ve arşivdeki gereksinimlerle çalışma durumlarını da kapsadı. |
+| 2026-12-12 | OpenAI Codex | Manuel test sonuçları | Adım sonuçları, tarihli çalıştırma geçmişi, gereksinim ve sprint bazında sonuç hesaplama eklendi. | Yerel PostgreSQL üzerinde 21 test geçti. Başarı, hata, eksik adım, tekrar gönderim ve sprintler arası sonuç ayrımı kontrol edildi. |
+| 2026-12-12 | ChatGPT | Yerel testlerin doğrulanması | Mevcut test kodları ve PostgreSQL bağlantısı incelendi. Ayrı geliştirme branch'i oluşturuldu ve otomatik testler yeniden çalıştırıldı. | 21 testin tamamı 11.93 saniyede başarıyla geçti. Başarısız veya atlanan test bulunmadı. |
+| 2026-12-12 | ChatGPT | Docker altyapısı | Gunicorn, multi-stage Dockerfile ve .dockerignore eklendi. Python image sürümü sabitlendi ve non-root kullanıcı tanımlandı. | Docker build 32.6 saniyede başarıyla tamamlandı. Container healthy durumuna ulaştı ve UID 65532 doğrulandı. |
+| 2026-12-12 | ChatGPT | Health ve veritabanı bağlantı testleri | Docker container yerel PostgreSQL ağına bağlandı. Health, readiness ve web arayüzü kontrolleri yapıldı. | Veritabanı tanımlanmadan readyz beklenen şekilde 503 döndü. Bağlantı sağlandıktan sonra healthz ve readyz 200 döndü. Mevcut proje kayıtlarının web arayüzünde görüntülendiği doğrulandı. |
+| 2026-12-12 | ChatGPT | GitHub Actions CI/CD | PostgreSQL test servisi, pytest, pip check, pip-audit ve Docker build aşamalarını içeren CI workflow hazırlandı. | ci.yml dosyasının konumuyla ilgili hata terminal komutlarıyla giderildi. Pipeline henüz GitHub üzerinde çalıştırılmadı. |
+
+## Doğrulama Sonuçları
+
+- Python sürümü: 3.14.6
+- Yerel PostgreSQL sürümü: 16.15
+- Otomatik test sayısı: 21
+- Başarılı test sayısı: 21
+- Başarısız test sayısı: 0
+- Atlanan test sayısı: 0
+- Test süresi: 11.93 saniye
+- Docker build: Başarılı
+- Docker build süresi: 32.6 saniye
+- Non-root kullanıcı: UID 65532
+- Health check: 200 OK
+- Readiness check: 200 OK
+- Yerel PostgreSQL bağlantısı: Başarılı
+- Docker üzerinden web arayüzü: Başarılı
+- GitHub Actions: Hazırlandı, henüz çalıştırılmadı
+- VibeHub deployment: Henüz tamamlanmadı
+
+## Genel Değerlendirme
+
+Bu kayıt, uygulamanın geliştirilmesini, yerel testlerini, Docker altyapısını ve CI/CD hazırlıklarını kapsar.
+
+Yapay zekâ tarafından önerilen kodlar yerel ortamda çalıştırılmış ve ilgili test sonuçları kontrol edilmiştir. Ekip tarafından kapsamlı kod incelemesi, GitHub Actions doğrulaması, güvenlik taraması ve VibeHub deployment işlemleri henüz tamamlanmamıştır.
