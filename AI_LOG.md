@@ -129,3 +129,13 @@ Son imajın açık ve gizli bilgi taramalarında eşleşme çıkmadı. Trivy'nin
 OpenAI Codex ile ilk yönetici kurulumunu `init-db` komutuna ekledik. Kurulum yalnızca ilgili gizli ortam değişkeni verildiğinde çalışır. Mevcut yönetici varsa veya kullanıcı adı alınmışsa işlem hesabı değiştirmeden sonlanır. Aynı anda başlayan servislerin aynı hesabı oluşturmaması için kontrol ve ekleme sırasında tabloyu kilitledik.
 
 Üç yeni testle birlikte 79 yerel test geçti. GitHub Actions ve VibeHub kontrollerinden sonra `078b730` sürümünü yayımladık. Başlangıç kaydı hesap oluşturmayı, oturum açma sonrası proje ekranı da erişimi doğruladı. İlk kurulum ve sonraki yayın adımlarını README’ye ekledik.
+
+## 13 Aralık 2026 · Alışveriş sepeti demosu ve teslim kontrolü
+
+**Araç ve görev.** OpenAI Codex ile [ders sunumundaki](https://github.com/mehmet-kahraman/okan-uni-ceng413/tree/main/Term%20Project) beş zorunlu özellik grubunu `ce36b5f` sürümünün kodu ve testleriyle karşılaştırdık. Sunum FR-01–24 maddelerini grup düzeyinde özetlediği için her maddeyi ayrı ayrı doğrulanmış saymadık.
+
+**Demo.** Codex üç gereksinim, kabul kriterleri ve iki adımlı senaryolar önerdi. Ekip kayıtları TrackFlow’a girdi. [Örnek sprintte](README.md#online-shopping-system) iki senaryo için sonuç kaydedildi, üçüncüsü beklemede bırakıldı. Ekran görüntülerinde panodaki üç durum ile Dashboard’daki %33 doğrulama, %100 kapsam ve %50 test başarısı birbiriyle uyumluydu.
+
+**Hata ve düzeltme.** Önceki README güncellemesinde ilk yönetici kurulumunu eklerken yayın kontrol listesinde `init-db` komutunun hiç kullanıcı oluşturmadığını söyleyen eski maddeyi bırakmıştık. [Kurulum kodunu](tracker/db.py) ve [ilk yönetici testlerini](tests/test_initial_admin.py) inceleyerek bu maddeyi düzelttik. İlk yönetici ile ek kullanıcıların nasıl oluşturulduğunu ayrı ayrı açıkladık.
+
+**Doğrulama.** Aynı sürümde daha önce 79 test geçti. Teslim kontrolünde ilk yönetici ve sonuç hesaplama testlerinden 10’unu yeniden çalıştırdık, tamamı geçti. Canlı ortamda `/healthz` ve `/readyz` HTTP 200 döndürdü. Oturumsuz `/projects/` isteği `/login` sayfasına yönlendi. Bu belge güncellemesinde uygulama kodu ve canlı kayıtlar değiştirilmedi.

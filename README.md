@@ -6,13 +6,13 @@ TrackFlow, gereksinimleri, epic’leri, sprintleri, test senaryolarını ve sonu
 
 ## Ekip devri · 13 Aralık 2026
 
-Geliştirmeye `main` dalından devam edin. [Canlı TrackFlow](https://ceng413-tracker.okan-uni.atptech.services/) uygulamasının kaynak kodu [078b730](https://github.com/emirkahyaogluu/ceng413-term-project/commit/078b730ae16696232b04f8af7365758233e17505) sürümüyle eşleşiyor. İlk yönetici hesabı oluşturuldu. Canlı uygulamada proje listesi ilk kontrolde boştu. Yerel PostgreSQL kayıtları Git ile taşınmaz.
+Geliştirmeye `main` dalından devam edin. 13 Aralık 2026 tarihinde [Canlı TrackFlow](https://ceng413-tracker.okan-uni.atptech.services/) için [078b730](https://github.com/emirkahyaogluu/ceng413-term-project/commit/078b730ae16696232b04f8af7365758233e17505) sürümü yayımlandı. İlk yönetici hesabı oluşturuldu. Yerel PostgreSQL kayıtları Git ile taşınmaz.
 
 1. İlk kurulumda `git clone https://github.com/emirkahyaogluu/ceng413-term-project.git` ve `cd ceng413-term-project` komutlarını çalıştırın. Mevcut bir klonda önce yerel çalışmalarınızı kaydedin, ardından `git fetch origin`, `git switch main` ve `git pull --ff-only origin main` komutlarını kullanın.
 2. [Yerel kurulumu](#yerel-kurulum) tamamlayın. Her değişiklik için güncel `main` üzerinden yeni bir dal açın. Testleri yerel PostgreSQL ile çalıştırın ve değişiklikleri pull request ile ekibe gönderin.
 3. [GitHub Actions](https://github.com/emirkahyaogluu/ceng413-term-project/actions) kontrollerini izleyin. Yayın için VibeHub’da `main` dalını seçin, commit kimliğini ve tarama sonuçlarını kontrol edin. Dağıtımdan sonra `/healthz`, `/readyz` ve oturum açma akışını doğrulayın.
 
-[Yerel kurulum](#yerel-kurulum) · [Kullanıcı yönetimi](#kullanıcı-yönetimi) · [Doğrulama sonuçları](#doğrulama-sonuçları) · [AI kullanım günlüğü](AI_LOG.md)
+[Yerel kurulum](#yerel-kurulum) · [Kullanıcı yönetimi](#kullanıcı-yönetimi) · [Örnek sprint](#online-shopping-system) · [Doğrulama sonuçları](#doğrulama-sonuçları) · [AI kullanım günlüğü](AI_LOG.md)
 
 ## Ekip üyeleri
 
@@ -81,7 +81,7 @@ python -m flask --app tracker run --port 5000
 
 Tarayıcıda `/login` adresinden giriş yapın. Oturum açmadan proje bağlantısı açarsanız girişten sonra aynı proje sayfasına dönersiniz. Sol menünün altında kullanıcı adınız, rolünüz ve **Çıkış yap** düğmesi görünür. Mobilde önce sol üstteki menü düğmesine dokunun.
 
-Herkese açık kayıt sayfası ve hazır hesap yoktur. İlk kurulumu sunucuya komut satırı erişimi olan kişi yapar. Kurulumda açtığınız yönetici hesabını kullanabilirsiniz. Yeni hesapları uygulamayla aynı veritabanına bağlı, şeması hazır bir ortamda oluşturun. Windows'ta `python` yerine `.\.venv\Scripts\python.exe` kullanabilirsiniz.
+Herkese açık kayıt sayfası veya varsayılan parola yoktur. İlk yöneticiyi yerel kurulumda aşağıdaki `create-user` komutuyla, VibeHub’da ise [ilk yönetici kurulumu](#vibehubda-ilk-yönetici-kurulumu) sırasında oluşturabilirsiniz. Ek hesaplar için komutları şeması hazır olan hedef veritabanına bağlı bir ortamda çalıştırın. Windows’ta `python` yerine `.\.venv\Scripts\python.exe` kullanabilirsiniz.
 
 ```bash
 python -m flask --app tracker create-user ikinci_yonetici --role admin
@@ -97,7 +97,7 @@ Her hesap için 15–128 karakterlik benzersiz bir şifreyi gizli istemde iki ke
 | Proje oluşturma ve proje bilgilerini düzenleme | Evet | Hayır |
 | Proje, epic veya test senaryosu arşivleme | Evet | Hayır |
 
-Arşiv ve tamamlanmış sprint kısıtlamaları iki rol için de geçerlidir. Roller çalışma alanı genelindedir. Hesap açma işlemi yalnızca CLI üzerinden yapılır.
+Arşiv ve tamamlanmış sprint kısıtlamaları iki rol için de geçerlidir. Roller çalışma alanı genelindedir.
 
 ### Giriş ve oturum güvenliği
 
@@ -108,16 +108,11 @@ Arşiv ve tamamlanmış sprint kısıtlamaları iki rol için de geçerlidir. Ro
 
 ### VibeHub’da ilk yönetici kurulumu
 
-Yalnızca ilk kurulum için web servisine gizli ortam değişkeni olarak
-`TRACKFLOW_INITIAL_ADMIN_PASSWORD` ekleyin. Başka hesaplarda kullanılmayan,
-15–128 karakterlik bir parola seçin. Parolayı Git’e veya sohbete yazmayın.
-Konteyner başlarken `init-db`, mevcut yönetici yoksa ve `admin` adı boşsa
-bu kullanıcıyı yönetici olarak oluşturur. Mevcut hesapların rolünü veya
-parolasını değiştirmez. Değişken tanımsızsa bu adımı atlar.
+1. Web servisine `TRACKFLOW_INITIAL_ADMIN_PASSWORD` adında geçici bir **Secret** ekleyin. 15–128 karakterlik, yalnızca boşluklardan oluşmayan, benzersiz bir parola kullanın. Parolayı Git’e veya sohbete yazmayın.
+2. Servisi başlatın. [Dockerfile](Dockerfile) önce `init-db` komutunu çalıştırır. [İlk yönetici kurulumu](tracker/db.py) yalnızca parola geçerliyse, veritabanında yönetici yoksa ve `admin` adı boşsa bu hesabı oluşturur. Diğer durumlarda hesap oluşturma adımı atlanır. Mevcut hesapların parolaları ve rolleri korunur.
+3. `admin` hesabıyla giriş yapmayı doğrulayın. Geçici değişkeni kaldırın, değişikliği uygulayarak servisi yeniden başlatın ve aynı hesapla tekrar giriş yapın.
 
-Başarılı kurulumdan sonra gizli değişkeni kaldırın ve servisi yeniden
-başlatın. `admin` hesabıyla oturum açmayı doğrulayın. Ek hesaplar için
-`create-user` komutunu kullanın.
+`/readyz` hesap oluşturulmadan da HTTP 200 döndürebilir. İlk kurulumda giriş yapamıyorsanız önce geçici değişkenin tanımlandığını, ardından `init-db` çıktısını kontrol edin. Değişken tanımlı değilse komut hesap oluşturma adımını sessizce atlar. Bu değişken mevcut bir hesabın parolasını sıfırlamaz.
 
 ## Projeler ve epic'ler
 
@@ -208,7 +203,21 @@ Gereksinimler, test senaryoları ve test geçmişi ekranlarında **Sonuç kapsam
 
 Gereksinim listesi ve sprint planında canlı durum sorguları (`format=statuses`) sayfayla aynı filtreleri ve hesaplama kurallarını kullanır.
 
+### Online Shopping System
+
+13 Aralık 2026 tarihli demo için **Online Shopping System** projesinde **Shopping Cart Management** epic’i ve **Sprint 1 - Shopping Cart Management** oluşturuldu. Aşağıdaki sonuçlar TrackFlow’un durum hesabını göstermek için elle girilen örneklerdir.
+
+| Gereksinim | Senaryo | 1. adım | 2. adım | Panodaki durum |
+| --- | --- | --- | --- | --- |
+| REQ-1 | TC-1 · Sepete ürün ekleme | Geçti | Geçti | Doğrulandı |
+| REQ-2 | TC-2 · Sepetten ürün kaldırma | Geçti | Kaldı | Başarısız |
+| REQ-3 | TC-3 · Ürün miktarını değiştirme | Çalıştırılmadı | Çalıştırılmadı | Test bekliyor |
+
+**Live Sprint Board** ve **Dashboard** üzerinde aynı sprinti seçin. Üç gereksinimin de senaryosu olduğu için test kapsamı **%100**. Yalnızca REQ-1 doğrulandığı için ilerleme **%33** (1/3). Sonuçlanan iki senaryodan biri geçtiği için test başarı oranı **%50** (1/2). TC-3 için henüz sonuç girilmedi.
+
 ### İki sekmede örnek kontrol
+
+Yukarıdaki üç durumu korumak için bu denemeyi ayrı bir projede yapın.
 
 1. Yönetici hesabıyla yeni bir proje ve epic oluşturun. Kabul kriteri olan bir gereksinim ve ona bağlı iki adımlı tek bir test senaryosu ekleyin.
 2. Gereksinimi yeni bir aktif sprinte ekleyin. İlk sekmede bu sprintin panosunu açın. Kart **Test bekliyor** sütununda, ilerleme %0 olmalıdır.
@@ -305,7 +314,7 @@ Senaryo sürümlerine geçişte `init-db` mevcut senaryoları, adımları ve ça
 
 - Yerel Compose ayarlarını yalnızca geliştirme ortamında kullanın. VibeHub'da uygulama portunu, CPU ve bellek limitlerini, liveness için `/healthz` ve readiness için `/readyz` yollarını ayarlayın.
 - Hedef commit için CI ve platformdaki güvenlik taramalarını kontrol edin. Yayından sonra çalışan sürümü ve iki sağlık kontrolünün HTTP 200 döndürdüğünü doğrulayın.
-- `init-db` kullanıcı oluşturmaz. İlk kurulumda yetkili bir ortamdan yönetici hesabı açın. Girişi, sprint ve test geçmişine erişimi ve yeniden başlatma sonrası kalıcılığı ayrıca doğrulayın.
+- İlk kurulumda [yönetici hesabını](#kullanıcı-yönetimi) hazırlayın. Girişi, sprint ve test geçmişine erişimi ve yeniden başlatma sonrası kalıcılığı ayrıca doğrulayın.
 
 ## Sağlık kontrolleri
 
@@ -355,7 +364,7 @@ macOS veya Linux'ta etkin sanal ortamda `python -m pytest -v` kullanın. Yalnız
 ### Önceki sürümlere ait kayıtlar
 
 - **PR #1 · `21a7575` · 12 Aralık 2026.** Yerel 21/21 test, Docker derlemesi, UID 65532 ve yerel `/healthz` ile `/readyz` kontrolleri başarılıydı. [GitHub Actions çalıştırması #2](https://github.com/emirkahyaogluu/ceng413-term-project/actions/runs/48982700681) bu commit'e aittir. O aşamada VibeHub yayını bekliyordu.
-- **Önceki VibeHub yayını · `20261213.3`.** Ekip bu sürümün `feature/project-tracker` çalışmaları kapsamında yayımlandığını bildirdi. Bu kayıt önceki sürüme aittir. Canlı ortam bu belge güncellemesinde incelenmedi.
+- **Önceki VibeHub yayını · `20261213.3`.** `feature/project-tracker` dalındaki `c3692ca` sürümüyle eksik PostgreSQL tablolarının otomatik kurulumu devreye alındı.
 
 ## Yapay zekâ kullanımı
 
