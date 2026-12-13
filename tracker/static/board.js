@@ -16,11 +16,16 @@ async function updateBoard(manual = false) {
     const html = new DOMParser().parseFromString(await response.text(), "text/html");
     const next = html.querySelector("#board-data");
     if (!next || next.dataset.sprint !== board.dataset.sprint) throw new Error();
+    // Another tab switched languages. Refresh the entire read-only board together.
+    if (html.documentElement.lang !== document.documentElement.lang) {
+      window.location.reload();
+      return;
+    }
     if (!manual && (!auto.checked || document.hidden || board.contains(document.activeElement))) return;
     if (next.innerHTML !== board.innerHTML) board.replaceChildren(...next.childNodes);
-    boardNotice.textContent = manual ? "Pano güncellendi." : "";
+    boardNotice.textContent = manual ? boardNotice.dataset.success : "";
   } catch {
-    boardNotice.textContent = "Pano güncellenemedi. Son görüntülenen sonuçlar gösteriliyor.";
+    boardNotice.textContent = boardNotice.dataset.failure;
   } finally {
     clearTimeout(timeout);
     loading = false;

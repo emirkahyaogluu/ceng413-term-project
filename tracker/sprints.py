@@ -2,6 +2,7 @@
 
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
+from tracker.i18n import tr
 from tracker.db import connect, project_row
 from tracker.results import (OUTCOMES, REQUIREMENT_STATES, percentage, requirement_results,
                              requirement_states, snapshot_sprint)
@@ -36,7 +37,7 @@ def sprint_context(sprints, *, project=None):
             conn, project_id = project
             if not any(str(item["id"]) == sprint for item in available_sprints(conn, project_id)):
                 abort(404, "Bu projede belirtilen sprint bulunmuyor.")
-        abort(409, "Sprint seçimi artık geçerli değil. Sprint planını yeniden aç.")
+        abort(409, tr("Sprint seçimi artık geçerli değil. Sprint planını yeniden aç."))
     return sprint
 
 
@@ -51,7 +52,7 @@ def board(project_id):
         sprints = available_sprints(conn, project_id)
         selected = sprint_context(sprints)
         if selected == "":
-            abort(400, "Pano için bir sprint seç.")
+            abort(400, tr("Pano için bir sprint seç."))
         if not sprints:
             return render_template("board.html", project=project, sprint=None)
         if selected is None:
@@ -90,7 +91,7 @@ def plan(project_id, sprint_id=None):
     with connect() as conn:
         project = project_row(conn, project_id, for_write=writing)
         if project["archived"] and sprint_id is None:
-            abort(409, "Arşivdeki projeye sprint eklenemez.")
+            abort(409, tr("Arşivdeki projeye sprint eklenemez."))
         data = {"name": "", "state": "planned"}
         if sprint_id is not None:
             data = conn.execute(
@@ -100,7 +101,7 @@ def plan(project_id, sprint_id=None):
             if data is None:
                 abort(404)
             if writing and data["state"] == "completed":
-                abort(409, "Tamamlanan sprint değiştirilemez.")
+                abort(409, tr("Tamamlanan sprint değiştirilemez."))
 
         read_only = project["archived"] or data["state"] == "completed"
 
@@ -121,11 +122,11 @@ def plan(project_id, sprint_id=None):
             data["state"] = request.form.get("state", "")
             selected = set(request.form.getlist("requirement_id"))
             if not 1 <= len(data["name"]) <= 120 or "\x00" in data["name"]:
-                errors.append("Sprint adı 1 ile 120 karakter arasında olmalı.")
+                errors.append(tr("Sprint adı 1 ile 120 karakter arasında olmalı."))
             if data["state"] not in STATES:
-                errors.append("Listeden bir sprint durumu seç.")
+                errors.append(tr("Listeden bir sprint durumu seç."))
             if not selected.issubset(str(row["id"]) for row in choices):
-                errors.append("Gereksinim seçimini güncel listeden tekrar yap.")
+                errors.append(tr("Gereksinim seçimini güncel listeden tekrar yap."))
             if not errors:
                 if sprint_id is None:
                     sprint_id = conn.execute(

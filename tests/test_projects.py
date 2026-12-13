@@ -1114,3 +1114,42 @@ def test_requirement_revision_copies_only_current_steps_of_its_active_cases(run_
         path = cases + f"/{case}/runs"
         assert post(path, **current_run_form(client, path, "", "passed")).status_code == 303
         assert state in client.get(cases + "?sprint_id=").get_data(as_text=True)
+
+
+def test_language_is_per_browser_and_keeps_login_destination(app):
+    client = app.test_client()
+    page = client.get("/login?next=%2Fprojects%2F1&lang=en", follow_redirects=True)
+    assert page.request.args.to_dict(flat=False) == {"next": ["/projects/1"]}
+    assert page.headers["Content-Language"] == "en"
+    assert "Sign in" in page.get_data(as_text=True)
+    assert client.get("/login?lang=xx").headers["Content-Language"] == "en"
+    assert app.test_client().get("/login").headers["Content-Language"] == "tr"
+    client.set_cookie("trackflow_lang", "unknown")
+    assert "Giriş yap" in client.get("/login").get_data(as_text=True)
+
+
+def test_language_keeps_sprint_filters_content_and_results(run_setup):
+    client, post, project, requirements, cases = run_setup
+    page = client.get(requirements + "?q=Ekle&sprint_id=1&lang=en", follow_redirects=True)
+    assert page.request.args.to_dict(flat=False) == {"q": ["Ekle"], "sprint_id": ["1"]}
+    html = page.get_data(as_text=True)
+    assert 'lang="en"' in html and "Requirements" in html and "Listede görünür." in html
+    board = project + "/sprints/board?sprint_id=1"
+    for path, text in [(board, "Pending"), (cases, "Add test case"),
+                       (project + "/dashboard?sprint_id=1", "Test coverage"),
+                       (requirements + "/new", "New requirement"), (cases + "/new", "New test case")]:
+        result = client.get(path)
+        assert result.status_code == 200 and text in result.get_data(as_text=True)
+    run = cases + "/1/runs"
+    assert post(run, **current_run_form(client, run, "1", "passed", "failed")).status_code == 303
+    html = client.get(board).get_data(as_text=True)
+    assert "Failed" in html and "0%" in html and "Yönetim" in html
+    assert "Kaydet" in client.get(run).get_data(as_text=True)
+    assert "Başarısız" in client.get(board + "&lang=tr", follow_redirects=True).get_data(as_text=True)
+    assert "Kaldı" in client.get(run).get_data(as_text=True)
+
+    client.get(project + "?lang=en", follow_redirects=True)
+    error = post("/projects/new", name="")
+    assert "Enter a name between 1 and 120 characters." in error.get_data(as_text=True)
+    created = post("/projects/new", name="Projeler")
+    assert "<h1>Projeler</h1>" in client.get(created.location).get_data(as_text=True)

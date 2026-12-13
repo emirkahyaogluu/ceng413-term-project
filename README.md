@@ -36,6 +36,7 @@ Geliştirmeye `main` dalından devam edin. 13 Aralık 2026 tarihinde [Canlı Tra
 
 ## Proje özellikleri
 
+- **Arayüz dili.** Giriş ekranından veya üst çubuktan TR ya da EN seçin. Varsayılan dil Türkçedir. Seçim aynı tarayıcıda bir yıl boyunca çerezde saklanır. Dil değiştirirken seçili sprint ve gereksinim araması korunur. Proje adları, gereksinimler ve test adımları yazıldıkları dilde kalır.
 - **Proje ve epic yönetimi.** Projeleri arayın, kart veya liste görünümünü seçin. Epic’leri önceliklendirin, düzenleyin ve arşivleyin. Proje kartındaki ilerleme, tamamlanan sprintlerin toplam sprint sayısına oranıdır.
 - **Gereksinimler ve testler.** Kabul kriterlerini yazın, gereksinimleri filtreleyin ve sıralı adımları olan test senaryoları oluşturun. Senaryoları kopyalayın, düzenleyin veya arşivleyin. Gereksinim ve senaryo değişikliklerinde önceki test sonuçları geçmişte korunur.
 - **Sprint ve sonuç takibi.** Sprint kapsamını planlayın, adım sonuçlarını seçili sprintte veya sprint dışında kaydedin. TrackFlow test ve gereksinim durumlarını hesaplar. Tamamlanan sprintler kapanış kayıtlarını gösterir.

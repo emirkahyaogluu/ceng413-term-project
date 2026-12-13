@@ -236,3 +236,15 @@ input[type=checkbox] { flex:none; width:16px; height:16px; accent-color:var(--ac
   .data-table .row-links { gap:12px }
   input,textarea,select { font-size:16px }
 }
+
+/* Keep the language selector visible even when breadcrumbs collapse. */
+.languages { display:inline-flex; flex:none; align-items:center; padding:3px; border:1px solid var(--rule); border-radius:10px; background:var(--page,#f6f7fc); font-size:.8rem; font-weight:700 }
+.languages > * { display:grid; place-items:center; min-width:36px; min-height:29px; border-radius:7px; text-decoration:none }
+.languages a:hover { background:var(--soft) }
+.languages [aria-current] { color:white; background:var(--accent) }
+.topbar .languages { margin-left:auto }
+.topbar time:not([hidden]) + .languages { margin-left:0 }
+@media(max-width:900px) {
+  .topbar nav { flex:1; overflow:hidden }
+  .topbar nav span { flex-shrink:1 }
+}

@@ -139,3 +139,11 @@ OpenAI Codex ile ilk yönetici kurulumunu `init-db` komutuna ekledik. Kurulum ya
 **Hata ve düzeltme.** Önceki README güncellemesinde ilk yönetici kurulumunu eklerken yayın kontrol listesinde `init-db` komutunun hiç kullanıcı oluşturmadığını söyleyen eski maddeyi bırakmıştık. [Kurulum kodunu](tracker/db.py) ve [ilk yönetici testlerini](tests/test_initial_admin.py) inceleyerek bu maddeyi düzelttik. İlk yönetici ile ek kullanıcıların nasıl oluşturulduğunu ayrı ayrı açıkladık.
 
 **Doğrulama.** Aynı sürümde daha önce 79 test geçti. Teslim kontrolünde ilk yönetici ve sonuç hesaplama testlerinden 10’unu yeniden çalıştırdık, tamamı geçti. Canlı ortamda `/healthz` ve `/readyz` HTTP 200 döndürdü. Oturumsuz `/projects/` isteği `/login` sayfasına yönlendi. Bu belge güncellemesinde uygulama kodu ve canlı kayıtlar değiştirilmedi.
+
+## 14 Aralık 2026 · Türkçe ve İngilizce arayüz
+
+**Araç ve görev.** OpenAI Codex ile giriş ekranına ve üst çubuğa TR/EN seçimi ekledik. Dil tercihi tarayıcı çerezinde tutuluyor. Sprint panosunun üç sütunu, kayıtlı kullanıcı metinleri ve veritabanı şeması korundu.
+
+**Hata ve düzeltme.** İlk testte Türkçe durum etiketi sayfa kodunda fazladan görünüyordu. Canlı güncelleme için ek çeviri etiketlerini yalnızca İngilizce sayfalarda ürettik. İki yeni testte sorgu parametrelerini çok değerli yapıyı koruyarak karşılaştırdık.
+
+**Doğrulama.** Yerel PostgreSQL ortamında 81 test geçti. Yeni testler dil tercihinin tarayıcıya özel olduğunu, giriş hedefinin, aramanın, sprint seçiminin, kullanıcı metinlerinin ve sonuçların korunduğunu denetliyor. JavaScript sözdizimi kontrol edildi. Pano yenilemesi, durum çevirisi ve kaydedilmemiş değişiklik uyarısı Node üzerinde taklit DOM ile denendi. Ayrı bir yerel test şemasındaki örnek verilerle tarayıcıda giriş ekranı, sprint panosu ve Dashboard iki dilde incelendi. Dil değişiminde sprint seçimi ve 1/3 doğrulama oranı korundu. İlk kontrolde masaüstünde sprint adının sonu seçim kutusunda kesildi. Kutunun genişliğini içeriğe göre ayarladık ve dar ekranlarda düğmeyi alt satıra aldık. 1440 ve 390 piksel genişlikte her iki dilde de “Sprint 1 - Shopping Cart Management · #1” tam göründü. Canlı ortama dağıtım yapılmadı.

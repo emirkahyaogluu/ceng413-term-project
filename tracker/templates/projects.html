@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="heading">
-  <h1>{{ 'Proje arşivi' if archived else 'Projeler' }}</h1>
-  {% if g.user.role == 'admin' %}<a class="primary" href="{{ url_for('.project_form') }}">{{ icon('plus') }} Yeni proje</a>{% endif %}
+  <h1>{{ tr('Proje arşivi') if archived else tr('Projeler') }}</h1>
+  {% if g.user.role == 'admin' %}<a class="primary" href="{{ url_for('.project_form') }}">{{ icon('plus') }} {{ tr('Yeni proje') }}</a>{% endif %}
 </div>
 <div class="project-toolbar">
-  <nav class="tabs" aria-label="Proje durumu">
-    <a {% if not archived %}aria-current="page"{% endif %} href="{{ url_for('.index') }}">Aktif{% if not archived %} <b>{{ projects|length }}</b>{% endif %}</a>
-    <a {% if archived %}aria-current="page"{% endif %} href="{{ url_for('.index', view='archived') }}">Arşiv{% if archived %} <b>{{ projects|length }}</b>{% endif %}</a>
+  <nav class="tabs" aria-label="{{ tr('Proje durumu') }}">
+    <a {% if not archived %}aria-current="page"{% endif %} href="{{ url_for('.index') }}">{{ tr('Aktif') }}{% if not archived %} <b>{{ projects|length }}</b>{% endif %}</a>
+    <a {% if archived %}aria-current="page"{% endif %} href="{{ url_for('.index', view='archived') }}">{{ tr('Arşiv') }}{% if archived %} <b>{{ projects|length }}</b>{% endif %}</a>
   </nav>
   {% if projects %}
   <div id="project-tools" hidden>
-    <div class="search-box">{{ icon("search",16) }}<input type="search" id="filter" aria-label="Proje ara" placeholder="Proje ara…"></div>
-    <div class="segmented" role="group" aria-label="Proje görünümü">
-      <button data-view="grid" aria-label="Kart görünümü" aria-pressed="true">{{ icon("grid",17) }}</button>
-      <button data-view="list" aria-label="Liste görünümü" aria-pressed="false">{{ icon("list",17) }}</button>
+    <div class="search-box">{{ icon("search",16) }}<input type="search" id="filter" aria-label="{{ tr('Proje ara') }}" placeholder="{{ tr('Proje ara') }}…"></div>
+    <div class="segmented" role="group" aria-label="{{ tr('Proje görünümü') }}">
+      <button data-view="grid" aria-label="{{ tr('Kart görünümü') }}" aria-pressed="true">{{ icon("grid",17) }}</button>
+      <button data-view="list" aria-label="{{ tr('Liste görünümü') }}" aria-pressed="false">{{ icon("list",17) }}</button>
     </div>
   </div>
   {% endif %}
@@ -26,25 +26,25 @@
 <li class="project-card theme-{{ theme }}">
   <div class="heading">
     <span class="tile">{{ icon(['layers','globe','code','book','box','phone'][theme],23) }}</span>
-    <span class="pill {{ 'archived' if archived else 'active' }}">{{ 'Arşivde' if archived else 'Aktif' }}</span>
+    <span class="pill {{ 'archived' if archived else 'active' }}">{{ tr('Arşivde') if archived else tr('Aktif') }}</span>
   </div>
   <div class="project-info">
     <h2><a href="{{ url_for('.detail', project_id=p.id) }}">{{ p.name }}</a></h2>
-    <p>{{ p.description or 'Açıklama eklenmedi.' }}</p>
+    <p>{{ p.description or tr('Açıklama eklenmedi.') }}</p>
   </div>
   <div class="completion">
-    <div>{{ icon("sprint",15) }} Sprint ilerlemesi <b>{{ p.finished }} / {{ p.sprint_count }}</b></div>
-    <progress value="{{ p.finished }}" max="{{ p.sprint_count or 1 }}" aria-label="Tamamlanan sprintler"></progress>
+    <div>{{ icon("sprint",15) }} {{ tr('Sprint ilerlemesi') }} <b>{{ p.finished }} / {{ p.sprint_count }}</b></div>
+    <progress value="{{ p.finished }}" max="{{ p.sprint_count or 1 }}" aria-label="{{ tr('Tamamlanan sprintler') }}"></progress>
   </div>
-  <footer><span>{{ icon("layers",16) }} {{ p.epic_count }} aktif epic</span>
+  <footer><span>{{ icon("layers",16) }} {{ p.epic_count }} {{ tr('aktif epic', p.epic_count) }}</span>
     <a href="{{ url_for('projects.dashboard.index', project_id=p.id) }}" aria-label="{{ p.name }} Dashboard">Dashboard {{ icon("arrow",16) }}</a>
   </footer>
 </li>
 {% endfor %}
 </ul>
-<div class="empty" role="status" id="no-match" hidden>Aramanla eşleşen proje yok.</div>
+<div class="empty" role="status" id="no-match" hidden>{{ tr('Aramanla eşleşen proje yok.') }}</div>
 {% else %}
-<section class="empty">{{ icon("folder",32) }}<h2>{{ 'Arşivde proje yok' if archived else 'Henüz proje yok' }}</h2>
-{% if not archived and g.user.role == 'admin' %}<p>İlk projeni oluşturduğunda epic’lerini buradan takip edebilirsin.</p><a href="{{ url_for('.project_form') }}">Proje oluştur →</a>{% endif %}</section>
+<section class="empty">{{ icon("folder",32) }}<h2>{{ tr('Arşivde proje yok') if archived else tr('Henüz proje yok') }}</h2>
+{% if not archived and g.user.role == 'admin' %}<p>{{ tr('İlk projeni oluşturduğunda epic’lerini buradan takip edebilirsin.') }}</p><a href="{{ url_for('.project_form') }}">{{ tr('Proje oluştur') }} →</a>{% endif %}</section>
 {% endif %}
 {% endblock %}

@@ -1,4 +1,9 @@
 {% if statuses %}
-<p class="description" role="status" id="status-notice" hidden></p>
+<p class="description" role="status" id="status-notice"
+   {% if g.lang == 'en' %}
+   data-passed="{{ tr('Doğrulandı') }}" data-failed="{{ tr('Başarısız') }}" data-not_run="{{ tr('Test bekliyor') }}"
+   {% endif %}
+   data-changed="{{ tr('Gereksinim listesi değişti. Güncel listeyi görmek için sayfayı yenile.') }}"
+   data-failure="{{ tr('Sonuçlar güncellenemedi. Bağlantı yeniden denenecek.') }}" hidden></p>
 <script defer src="{{ url_for('static', filename='live_status.js') }}"></script>
 {% endif %}

@@ -1,5 +1,5 @@
-.board-picker { display: flex; gap: 8px; width: min(100%, 370px); }
-.board-picker select { flex: 1; min-width: 0; border-color: var(--rule); border-radius: 8px; }
+.board-picker { display: flex; gap: 8px; width: max-content; max-width: 100%; }
+.board-picker select { width: auto; flex: 1 1 auto; min-width: 0; border-color: var(--rule); border-radius: 8px; }
 .board-tools { margin: 20px 0 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: .9rem; }
 .board-tools a { text-decoration: none; font-weight: 600; }
 .board-tools label { margin: 0; font-weight: 400; cursor: pointer; color: var(--muted); }
@@ -48,4 +48,10 @@
   .board-card { padding: 16px; }
   .board-progress { grid-template-columns: 1fr; gap: 8px; padding: 20px; }
   .board-picker { width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .board-picker { flex-direction: column; }
+  .board-picker select { width: 100%; }
+  .board-picker button { align-self: flex-end; }
 }

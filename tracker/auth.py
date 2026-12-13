@@ -13,6 +13,7 @@ from flask.sessions import SecureCookieSessionInterface
 from werkzeug.exceptions import ServiceUnavailable
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from tracker.i18n import tr
 from tracker.db import PASSWORD_METHOD, connect
 
 bp = Blueprint("auth", __name__)
@@ -58,7 +59,7 @@ def check_form_token():
         expected = session.get("form_token")
         submitted = request.form.getlist("form_token")
         if not expected or len(submitted) != 1 or not hmac.compare_digest(expected.encode(), submitted[0].encode()):
-            abort(400, "Formun süresi dolmuş. Sayfayı yenileyip tekrar dene.")
+            abort(400, tr("Formun süresi dolmuş. Sayfayı yenileyip tekrar dene."))
     elif "form_token" not in session:
         session["form_token"] = secrets.token_urlsafe(32)
 
@@ -86,12 +87,12 @@ def require_user():
     g.user = current_user()
     if not g.user:
         if request.args.get("format") == "statuses":
-            return {"error": "Giriş yapmalısın."}, 401
+            return {"error": tr("Giriş yapmalısın.")}, 401
         target = request.full_path.rstrip("?") if request.method == "GET" else None
         return redirect(url_for("auth.login", next=target), code=303)
     check_form_token()
     if request.endpoint in ADMIN_ONLY and g.user["role"] != "admin":
-        abort(403, "Bu işlem için yönetici yetkisi gerekiyor.")
+        abort(403, tr("Bu işlem için yönetici yetkisi gerekiyor."))
 
 
 @bp.after_app_request
@@ -185,4 +186,4 @@ def logout():
 @bp.errorhandler(psycopg.Error)
 @bp.errorhandler(ServiceUnavailable)
 def unavailable(error):
-    return "Giriş hizmeti şu anda kullanılamıyor.", 503
+    return tr("Giriş hizmeti şu anda kullanılamıyor."), 503

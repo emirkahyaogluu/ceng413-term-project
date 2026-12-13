@@ -26,3 +26,5 @@ form { width:min(100%,388px); margin:auto }
   main { display:block; padding:clamp(40px,10vh,90px) 6vw 36px }
   h1 { font-size:2rem }
 }
+
+form .languages { display:flex; width:fit-content; margin:0 0 20px auto }
