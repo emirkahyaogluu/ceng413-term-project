@@ -1,23 +1,16 @@
 # TrackFlow
 
-### VibeHub’da ilk yönetici kurulumu
-
-Yalnızca ilk kurulum için web servisine gizli ortam değişkeni olarak
-`TRACKFLOW_INITIAL_ADMIN_PASSWORD` ekleyin. Başka hesaplarda kullanılmayan,
-15–128 karakterlik bir parola seçin. Parolayı Git’e veya sohbete yazmayın.
-Konteyner başlarken `init-db`, mevcut yönetici yoksa ve `admin` adı boşsa
-bu kullanıcıyı yönetici olarak oluşturur. Mevcut hesapların rolünü veya
-parolasını değiştirmez. Değişken tanımsızsa bu adımı atlar.
-
-Başarılı kurulumdan sonra gizli değişkeni kaldırın ve servisi yeniden
-başlatın. `admin` hesabıyla oturum açmayı doğrulayın. Ek hesaplar için
-`create-user` komutunu kullanın.
-
 **Requirements · Sprints · Tests**
 
 TrackFlow, gereksinimleri, epic’leri, sprintleri, test senaryolarını ve sonuçları tek bir çalışma alanında yönetmek için geliştirilen CENG413 dönem projesidir.
 
-**Yerel entegrasyon · 13 Aralık 2026** — `integration/project-tracker-emir` dalındaki çalışma kopyası, `5d251d5` birleşiminden sonraki değişiklikleri de içerir. Bu kopya için GitHub Actions ve VibeHub sonuçları henüz doğrulanmadı.
+## Ekip devri · 13 Aralık 2026
+
+Geliştirmeye `main` dalından devam edin. [Canlı TrackFlow](https://ceng413-tracker.okan-uni.atptech.services/) uygulamasının kaynak kodu [078b730](https://github.com/emirkahyaogluu/ceng413-term-project/commit/078b730ae16696232b04f8af7365758233e17505) sürümüyle eşleşiyor. İlk yönetici hesabı oluşturuldu. Canlı uygulamada proje listesi ilk kontrolde boştu. Yerel PostgreSQL kayıtları Git ile taşınmaz.
+
+1. İlk kurulumda `git clone https://github.com/emirkahyaogluu/ceng413-term-project.git` ve `cd ceng413-term-project` komutlarını çalıştırın. Mevcut bir klonda önce yerel çalışmalarınızı kaydedin, ardından `git fetch origin`, `git switch main` ve `git pull --ff-only origin main` komutlarını kullanın.
+2. [Yerel kurulumu](#yerel-kurulum) tamamlayın. Her değişiklik için güncel `main` üzerinden yeni bir dal açın. Testleri yerel PostgreSQL ile çalıştırın ve değişiklikleri pull request ile ekibe gönderin.
+3. [GitHub Actions](https://github.com/emirkahyaogluu/ceng413-term-project/actions) kontrollerini izleyin. Yayın için VibeHub’da `main` dalını seçin, commit kimliğini ve tarama sonuçlarını kontrol edin. Dağıtımdan sonra `/healthz`, `/readyz` ve oturum açma akışını doğrulayın.
 
 [Yerel kurulum](#yerel-kurulum) · [Kullanıcı yönetimi](#kullanıcı-yönetimi) · [Doğrulama sonuçları](#doğrulama-sonuçları) · [AI kullanım günlüğü](AI_LOG.md)
 
@@ -112,6 +105,19 @@ Arşiv ve tamamlanmış sprint kısıtlamaları iki rol için de geçerlidir. Ro
 - Girişte oturum kimliği ve CSRF değeri yenilenir. Giriş, çıkış ve proje formları CSRF doğrulamasından geçer. İmzalı çerez `HttpOnly` ve `SameSite=Lax` kullanır. Oturum sekiz saat sonra sona erer. Çıkışta sunucudaki oturum kaydı silinir.
 - PostgreSQL'de tüm uygulama süreçleri için ortak 15 dakikalık pencerede kullanıcı adı başına 5 ve bağlantı adresi başına 30 başarısız denemeden sonra yeni girişlere HTTP 429 döner. Başarılı giriş kullanıcı adı sayacını temizler. Uygulama istemcinin gönderdiği yönlendirme başlıklarına güvenmez. Ters vekil arkasında aynı kaynak adresini paylaşan kullanıcılar adres sınırını paylaşabilir.
 - Üretimde HTTPS ve `SESSION_COOKIE_SECURE=true` kullanın. Doğrudan yerel HTTP geliştirmesinde bu değişkeni boş bırakabilirsiniz. `SECRET_KEY` tüm süreçlerde aynı olmalıdır.
+
+### VibeHub’da ilk yönetici kurulumu
+
+Yalnızca ilk kurulum için web servisine gizli ortam değişkeni olarak
+`TRACKFLOW_INITIAL_ADMIN_PASSWORD` ekleyin. Başka hesaplarda kullanılmayan,
+15–128 karakterlik bir parola seçin. Parolayı Git’e veya sohbete yazmayın.
+Konteyner başlarken `init-db`, mevcut yönetici yoksa ve `admin` adı boşsa
+bu kullanıcıyı yönetici olarak oluşturur. Mevcut hesapların rolünü veya
+parolasını değiştirmez. Değişken tanımsızsa bu adımı atlar.
+
+Başarılı kurulumdan sonra gizli değişkeni kaldırın ve servisi yeniden
+başlatın. `admin` hesabıyla oturum açmayı doğrulayın. Ek hesaplar için
+`create-user` komutunu kullanın.
 
 ## Projeler ve epic'ler
 
@@ -331,16 +337,20 @@ macOS veya Linux'ta etkin sanal ortamda `python -m pytest -v` kullanın. Yalnız
 
 ## Doğrulama sonuçları
 
-### TrackFlow · yerel entegrasyon · 13 Aralık 2026
+### İlk yönetici desteği ve canlı yayın · 13 Aralık 2026
+
+- Yerel PostgreSQL 16 ile **79/79 test geçti**. [İlk yönetici testleri](tests/test_initial_admin.py) geçersiz parolaları, giriş işlemini, tekrar kurulumu ve mevcut hesapların korunmasını kapsar.
+- `078b730` için GitHub Actions ve VibeHub güvenlik kontrolleri geçti. VibeHub build sürümü `20261213.5`, ilk yönetici kurulumundan sonraki yapılandırma sürümü `20261213.5.1` oldu. Yayın sonrası iki sağlık adresi de HTTP 200 döndürdü.
+
+### İlk yönetici desteğinden önceki yerel kontroller · 13 Aralık 2026
 
 | Kapsam | Doğrulanmış sonuç |
 | --- | --- |
-| Son tam yerel çalıştırma | Alpine tabanlı nihai imajda geçici PostgreSQL 16.15 ile **76/76 test geçti** (213,92 sn). İlk açılışta ve yeniden başlatmada UID/GID 65532:65532, sağlık ve hazırlık kontrollerinde HTTP 200 doğrulandı. |
+| Önceki yerel çalıştırma | Alpine tabanlı nihai imajda geçici PostgreSQL 16.15 ile **76/76 test geçti** (213,92 sn). İlk açılışta ve yeniden başlatmada UID/GID 65532:65532, sağlık ve hazırlık kontrollerinde HTTP 200 doğrulandı. |
 | Pano yenilemesi 5 saniyeye indirildikten sonra | **12/12 seçili test geçti** (35,94 sn). Bu testler 76 testin içindedir. |
 | İki Chrome sekmesiyle yerel kontrol | Pano, gereksinim listesi ve sprint planı elle yenilemeden **Başarısız** ve ardından **Doğrulandı** gösterdi. İlerleme %0'dan %100'e çıktı. İkinci sprint %0'da kaldı. |
-| Güncel test envanteri | `pytest --collect-only` ile 50 proje, 9 kimlik doğrulama, 10 sağlık ve 7 sonuç testi bulundu. |
+| Önceki test envanteri | `pytest --collect-only` ile 50 proje, 9 kimlik doğrulama, 10 sağlık ve 7 sonuç testi bulundu. |
 | Yerel Docker imajı | Python 3.14.11 ve Alpine 3.25 ile derlendi. Trivy 0.77.0, 13 Aralık 2026 taramasında 30 işletim sistemi ve 11 Python paketinde bilinen açık bulmadı. İmajda gizli bilgi eşleşmesi çıkmadı. |
-| Güncel GitHub Actions ve VibeHub | Bu çalışma kopyası için CI, platform güvenlik taramaları ve yayın sonucu henüz doğrulanmadı. |
 
 ### Önceki sürümlere ait kayıtlar
 

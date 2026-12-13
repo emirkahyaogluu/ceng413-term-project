@@ -123,3 +123,9 @@ OpenAI Codex ile yedek dalındaki `3348a96` içeriği entegrasyon çalışma diz
 Son imajın açık ve gizli bilgi taramalarında eşleşme çıkmadı. Trivy'nin destek takviminde Alpine 3.25 görünmediği için Alpine güvenlik kayıtlarıyla ayrıca 199 sürüm karşılaştırması yapıldı. Düzeltme sürümünün altında kalan paket saptanmadı. Güvenlik istisnası eklenmedi.
 
 İzole PostgreSQL 16.15 ile 76 test 213,92 saniyede geçti. İlk açılışta ve yeniden başlatmada 65532:65532 kullanıcı ve grup kimliği, giriş ekranı, health ve readiness için HTTP 200 doğrulandı. Dokuz tablodan 13 tabloya geçişte 19 örnek kayıt korundu. Yeniden başlatma sonrasında 13 tablonun içeriği aynı kaldı. CI ve VibeHub yayını bu yerel kontrole dahil değildi.
+
+## 13 Aralık 2026 · İlk yönetici hesabı ve ekip devri
+
+OpenAI Codex ile ilk yönetici kurulumunu `init-db` komutuna ekledik. Kurulum yalnızca ilgili gizli ortam değişkeni verildiğinde çalışır. Mevcut yönetici varsa veya kullanıcı adı alınmışsa işlem hesabı değiştirmeden sonlanır. Aynı anda başlayan servislerin aynı hesabı oluşturmaması için kontrol ve ekleme sırasında tabloyu kilitledik.
+
+Üç yeni testle birlikte 79 yerel test geçti. GitHub Actions ve VibeHub kontrollerinden sonra `078b730` sürümünü yayımladık. Başlangıç kaydı hesap oluşturmayı, oturum açma sonrası proje ekranı da erişimi doğruladı. İlk kurulum ve sonraki yayın adımlarını README’ye ekledik.
