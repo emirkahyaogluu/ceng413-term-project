@@ -2,6 +2,7 @@
 
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
+from tracker.i18n import tr
 from tracker.db import connect
 from tracker.runs import bp as runs_bp
 from tracker.results import OUTCOMES, REQUIREMENT_STATES, requirement_results
@@ -92,15 +93,15 @@ def read_case_form():
     steps = []
     errors = []
     if not 1 <= len(name) <= 120 or "\x00" in name:
-        errors.append("Senaryo adı 1 ile 120 karakter arasında olmalı.")
+        errors.append(tr("Senaryo adı 1 ile 120 karakter arasında olmalı."))
     if not actions and not results:
-        errors.append("En az bir test adımı ekle.")
+        errors.append(tr("En az bir test adımı ekle."))
     for index in range(max(len(actions), len(results))):
         action = actions[index].strip() if index < len(actions) else ""
         result = results[index].strip() if index < len(results) else ""
         steps.append({"action": action, "expected_result": result})
         if any(not 1 <= len(value) <= 1000 or "\x00" in value for value in (action, result)):
-            errors.append(f"{index + 1}. adım için işlem ve beklenen sonucu 1–1000 karakterle yaz.")
+            errors.append(tr("{step}. adım için işlem ve beklenen sonucu 1–1000 karakterle yaz.").format(step=index + 1))
     return name, steps, errors
 
 
@@ -109,7 +110,7 @@ def writable_context(conn, project_id, epic_id, req_id):
     sprints = available_sprints(conn, project_id, req_id)
     sprint = sprint_context(sprints)
     if is_completed(sprints, sprint) or requirement["archived"]:
-        abort(409, "Arşivdeki kayıtlar ve tamamlanan sprintler salt okunur.")
+        abort(409, tr("Arşivdeki kayıtlar ve tamamlanan sprintler salt okunur."))
     return requirement, sprint
 
 
@@ -121,9 +122,9 @@ def writable_case(conn, req_id, case_id, *, check_version):
     if case is None:
         abort(404)
     if case["archived"]:
-        abort(409, "Arşivdeki senaryo değiştirilemez.")
+        abort(409, tr("Arşivdeki senaryo değiştirilemez."))
     if check_version and request.form.get("version") != str(case["version"]):
-        abort(409, "Senaryo değişti. Güncel sürümü açıp tekrar dene.")
+        abort(409, tr("Senaryo değişti. Güncel sürümü açıp tekrar dene."))
     return case
 
 

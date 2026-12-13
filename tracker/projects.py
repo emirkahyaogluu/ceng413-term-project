@@ -4,6 +4,7 @@ import psycopg
 from flask import Blueprint, abort, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import ServiceUnavailable
 
+from tracker.i18n import tr
 from tracker.auth import require_user
 from tracker.db import connect, project_row
 from tracker.cases import bp as cases_bp, renew_requirement_cases
@@ -46,13 +47,13 @@ def read_form(is_epic):
     data = {key: request.form.get(key, "").strip() for key in ("name", "description")}
     errors = {}
     if not 1 <= len(data["name"]) <= 120 or "\x00" in data["name"]:
-        errors["name"] = "1 ile 120 karakter arasında bir ad gir."
+        errors["name"] = tr("1 ile 120 karakter arasında bir ad gir.")
     if len(data["description"]) > 2000 or "\x00" in data["description"]:
-        errors["description"] = "En fazla 2000 karakterlik bir açıklama gir."
+        errors["description"] = tr("En fazla 2000 karakterlik bir açıklama gir.")
     if is_epic:
         data["priority"] = request.form.get("priority", "")
         if data["priority"] not in PRIORITIES:
-            errors["priority"] = "Listeden bir öncelik seç."
+            errors["priority"] = tr("Listeden bir öncelik seç.")
     return data, errors
 
 
@@ -118,7 +119,7 @@ def epic_form(project_id, epic_id=None):
         project = project_row(conn, project_id, for_write=True)
         epic = epic_row(conn, project_id, epic_id) if epic_id is not None else None
         if epic and epic["archived"]:
-            abort(409, "Arşivdeki epic değiştirilemez.")
+            abort(409, tr("Arşivdeki epic değiştirilemez."))
         data, errors = epic or {"priority": "medium"}, {}
         if request.method == "POST":
             data, errors = read_form(is_epic=True)
@@ -202,9 +203,9 @@ def requirement_form(project_id, epic_id, req_id=None):
         sprints = available_sprints(conn, project_id, req_id)
         sprint = sprint_context(sprints)
         if is_completed(sprints, sprint):
-            abort(409, "Tamamlanan sprintte gereksinim değiştirilemez.")
+            abort(409, tr("Tamamlanan sprintte gereksinim değiştirilemez."))
         if project["archived"] or epic["archived"]:
-            abort(409, "Arşivdeki kayıtlarda gereksinimler değiştirilemez.")
+            abort(409, tr("Arşivdeki kayıtlarda gereksinimler değiştirilemez."))
         if req_id is not None:
             data = conn.execute(
                 "SELECT name, acceptance_criteria FROM requirements WHERE id = %s AND epic_id = %s",
@@ -218,9 +219,9 @@ def requirement_form(project_id, epic_id, req_id=None):
             criteria = request.form.get("acceptance_criteria", "").strip().replace("\r\n", "\n")
             data = {"name": name, "acceptance_criteria": criteria}
             if not 1 <= len(name) <= 120 or "\x00" in name:
-                errors["name"] = "1 ile 120 karakter arasında bir gereksinim gir."
+                errors["name"] = tr("1 ile 120 karakter arasında bir gereksinim gir.")
             if not 1 <= len(criteria) <= 2000 or "\x00" in criteria:
-                errors["acceptance_criteria"] = "1 ile 2000 karakter arasında bir kabul kriteri gir."
+                errors["acceptance_criteria"] = tr("1 ile 2000 karakter arasında bir kabul kriteri gir.")
             if not errors:
                 if req_id is None:
                     req_id = conn.execute(

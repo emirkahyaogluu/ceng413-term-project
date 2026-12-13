@@ -1,41 +1,41 @@
 {% extends "base.html" %}
-{% block title %}{{ data.name if sprint_id else 'Yeni sprint' }}{% endblock %}
+{% block title %}{{ data.name if sprint_id else tr('Yeni sprint') }}{% endblock %}
 {% block content %}
 <a class="back" href="{{ url_for('projects.detail', project_id=project.id) }}">← {{ project.name }}</a>
 <div class="form-wrap">
-  <h1>{{ 'Yeni sprint' if not sprint_id else data.name if read_only else 'Sprint planını düzenle' }}</h1>
+  <h1>{{ tr('Yeni sprint') if not sprint_id else data.name if read_only else tr('Sprint planını düzenle') }}</h1>
   {% if read_only %}
-    <p class="description">{{ states[data.state] }} · Salt okunur{% if project.archived %} · Arşivdeki proje{% endif %}</p>
+    <p class="description">{{ tr(states[data.state]) }} · {{ tr('Salt okunur') }}{% if project.archived %} · {{ tr('Arşivdeki proje') }}{% endif %}</p>
   {% else %}
   <form method="post" class="editor">
     <input type="hidden" name="form_token" value="{{ form_token }}">
     {% if sprint_id %}<input type="hidden" name="version" value="{{ data.version }}">{% endif %}
     {% if errors %}<ul class="error" role="alert">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-    <label for="sprint-name">Sprint adı</label>
+    <label for="sprint-name">{{ tr('Sprint adı') }}</label>
     <input id="sprint-name" name="name" maxlength="120" required value="{{ data.name }}">
-    <label for="sprint-state">Durum</label>
+    <label for="sprint-state">{{ tr('Durum') }}</label>
     <select id="sprint-state" name="state">
-      {% for value, label in states.items() %}<option value="{{ value }}"{% if data.state == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      {% for value, label in states.items() %}<option value="{{ value }}"{% if data.state == value %} selected{% endif %}>{{ tr(label) }}</option>{% endfor %}
     </select>
-    <p class="description">Sprint tamamlandığında plan ve sonuçlar salt okunur olur.</p>
-    <fieldset class="case-step sprint-choices"><legend>Sprinte dahil edilecek gereksinimler</legend>
+    <p class="description">{{ tr('Sprint tamamlandığında plan ve sonuçlar salt okunur olur.') }}</p>
+    <fieldset class="case-step sprint-choices"><legend>{{ tr('Sprinte dahil edilecek gereksinimler') }}</legend>
       {% for item in choices %}
       <label><input type="checkbox" name="requirement_id" value="{{ item.id }}"{% if item.id|string in selected %} checked{% endif %}>
-        <span>REQ-{{ item.id }} · {{ item.name }}<small>{{ item.epic_name }}{% if item.archived %} · Arşivde{% endif %}</small></span>
+        <span>REQ-{{ item.id }} · {{ item.name }}<small>{{ item.epic_name }}{% if item.archived %} · {{ tr('Arşivde') }}{% endif %}</small></span>
       </label>
-      {% else %}<p>Bu projede seçilebilecek gereksinim yok.</p>{% endfor %}
+      {% else %}<p>{{ tr('Bu projede seçilebilecek gereksinim yok.') }}</p>{% endfor %}
     </fieldset>
-    <div class="actions"><button class="primary" type="submit">{{ 'Değişiklikleri kaydet' if sprint_id else 'Sprint oluştur' }}</button>
-    <a href="{{ url_for('projects.detail', project_id=project.id) }}">Vazgeç</a></div>
+    <div class="actions"><button class="primary" type="submit">{{ tr('Değişiklikleri kaydet') if sprint_id else tr('Sprint oluştur') }}</button>
+    <a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ tr('Vazgeç') }}</a></div>
   </form>
   {% endif %}
   {% if sprint_id %}
-  <section class="section"><div class="heading"><h2>Sprint test sonuçları · #{{ sprint_id }}</h2>
+  <section class="section"><div class="heading"><h2>{{ tr('Sprint test sonuçları') }} · #{{ sprint_id }}</h2>
     <a href="{{ url_for('.board', project_id=project.id, sprint_id=sprint_id) }}">Live Sprint Board →</a></div>
     <ul class="rows">{% for item in choices if item.assigned %}
       <li><a href="{{ url_for('projects.cases.index', project_id=project.id, epic_id=item.epic_id, req_id=item.id, sprint_id=sprint_id) }}">REQ-{{ item.id }} · {{ item.name }}</a>
-      <strong data-requirement-status="{{ item.id }}" aria-live="polite">{{ statuses[item.id] }}</strong></li>
-    {% else %}<li>Bu sprinte henüz gereksinim eklenmedi.</li>{% endfor %}</ul>
+      <strong data-requirement-status="{{ item.id }}" aria-live="polite">{{ tr(statuses[item.id]) }}</strong></li>
+    {% else %}<li>{{ tr('Bu sprinte henüz gereksinim eklenmedi.') }}</li>{% endfor %}</ul>
   </section>
   {% include "_live_status.html" %}
   {% endif %}

@@ -24,12 +24,14 @@ def create_app(test_config=None):
     if test_config is not None:
         app.config.update(test_config)
 
+    from tracker.i18n import init_app as init_language
     from tracker.routes import bp
     from tracker.auth import bp as auth_bp, create_user, TrackerCookies
     from tracker.db import init_db
     from tracker.projects import bp as projects_bp
 
     app.session_interface = TrackerCookies()
+    init_language(app)
     app.register_blueprint(bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(projects_bp)

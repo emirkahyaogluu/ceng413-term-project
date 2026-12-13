@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
+from tracker.i18n import tr
 from tracker.db import connect
 from tracker.results import OUTCOMES, combined_outcome, requirement_results, scope_params
 from tracker.sprints import available_sprints, is_completed, sprint_context
@@ -57,9 +58,9 @@ def record(project_id, epic_id, req_id, case_id):
         if case is None:
             abort(404)
         if writing and case["archived"]:
-            abort(409, "Arşivdeki kayda test sonucu eklenemez.")
+            abort(409, tr("Arşivdeki kayda test sonucu eklenemez."))
         if writing and request.form.get("case_version", "1") != str(case["version"]):
-            abort(409, "Senaryo değişti. Güncel adımları açıp tekrar dene.")
+            abort(409, tr("Senaryo değişti. Güncel adımları açıp tekrar dene."))
         sprints = available_sprints(conn, project_id, req_id, case_id=case_id)
         # A suggested target for a new run must not narrow the general history.
         history_scope = sprint_context(sprints, project=(conn, project_id))
@@ -85,17 +86,17 @@ def record(project_id, epic_id, req_id, case_id):
             try:
                 submission_id = UUID(request.form.get("submission_id", ""))
             except ValueError:
-                abort(400, "Sonuç formunu yeniden aç.")
+                abort(400, tr("Sonuç formunu yeniden aç."))
             choices = request.form.getlist("sprint_id")
             sprint = choices[0] if len(choices) == 1 else None
             if is_completed(sprints, sprint):
                 abort(409, "Tamamlanan sprinte test sonucu eklenemez.")
             if sprint != "" and sprint not in {str(s["id"]) for s in sprints}:
                 sprint = None
-                errors.append("Geçerli bir sprint veya Sprint dışında seçeneğini seç.")
+                errors.append(tr("Geçerli bir sprint veya Sprint dışında seçeneğini seç."))
             selected = {step["id"]: request.form.get(f"result_{step['id']}") for step in steps}
             if not steps or any(value not in OUTCOMES for value in selected.values()):
-                errors.append("Her test adımı için bir sonuç seç.")
+                errors.append(tr("Her test adımı için bir sonuç seç."))
             if not errors:
                 run_id = save_run(conn, case, int(sprint) if sprint else None, submission_id, selected)
                 if run_id is not None:
@@ -104,7 +105,7 @@ def record(project_id, epic_id, req_id, case_id):
                                             _anchor=f"run-{run_id}"), code=303)
                 conflict = True
                 submission_id = uuid4()
-                errors.append("Bu form daha önce farklı seçimlerle kaydedildi. Aşağıdaki seçimlerini kontrol edip yeni bir sonuç olarak kaydedebilirsin.")
+                errors.append(tr("Bu form daha önce farklı seçimlerle kaydedildi. Aşağıdaki seçimlerini kontrol edip yeni bir sonuç olarak kaydedebilirsin."))
         if writing:
             history_scope = sprint
         history = conn.execute(

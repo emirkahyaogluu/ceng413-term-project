@@ -11,6 +11,7 @@ from psycopg.rows import dict_row
 from werkzeug.exceptions import ServiceUnavailable
 from werkzeug.security import generate_password_hash
 
+from tracker.i18n import tr
 from tracker.results import snapshot_sprint
 
 PASSWORD_METHOD = "pbkdf2:sha256:1000000"
@@ -38,7 +39,7 @@ def _initial_admin(conn):
 def connect():
     url = current_app.config["DATABASE_URL"]
     if not url:
-        raise ServiceUnavailable("Veritabanı bağlantısı tanımlanmamış.")
+        raise ServiceUnavailable(tr("Veritabanı bağlantısı tanımlanmamış."))
     return psycopg.connect(
         url, connect_timeout=current_app.config["DATABASE_CONNECT_TIMEOUT"],
         row_factory=dict_row,
@@ -53,7 +54,7 @@ def project_row(conn, project_id, *, for_write=False):
     if project is None:
         abort(404)
     if for_write and project["archived"]:
-        abort(409, "Arşivdeki projeyi değiştiremezsin.")
+        abort(409, tr("Arşivdeki projeyi değiştiremezsin."))
     return project
 
 

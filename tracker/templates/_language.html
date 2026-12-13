@@ -1,0 +1,10 @@
+<div class="languages" role="group" data-warning="{{ tr('Dil değiştirildiğinde kaydedilmemiş değişiklikler kaybolacak. Devam edilsin mi?') }}" aria-label="{{ tr('Dil') }}">
+  {% for code, name in [('tr', 'Türkçe'), ('en', 'English')] %}
+    {% if g.lang == code %}
+      <span lang="{{ code }}" aria-current="true" title="{{ name }}">{{ code|upper }}</span>
+    {% else %}
+      <a lang="{{ code }}" hreflang="{{ code }}" aria-label="{{ name }}" title="{{ name }}" href="{{ language_link(code) }}">{{ code|upper }}</a>
+    {% endif %}
+  {% endfor %}
+</div>
+<script defer src="{{ url_for('static', filename='language.js') }}"></script>

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Sprint planı güncellendi{% endblock %}
+{% block title %}{{ tr('Sprint planı güncellendi') }}{% endblock %}
 {% block content %}
-<h1>Sprint planı güncellendi</h1>
-<p>Sen düzenlerken başka bir değişiklik kaydedildi. Seçimlerini güncel plan üzerinden yapabilirsin.</p>
-<p class="actions"><a class="primary" href="{{ url_for('projects.sprints.plan', project_id=project.id, sprint_id=sprint_id) }}">Güncel sprint planını aç</a></p>
+<h1>{{ tr('Sprint planı güncellendi') }}</h1>
+<p>{{ tr('Sen düzenlerken başka bir değişiklik kaydedildi. Seçimlerini güncel plan üzerinden yapabilirsin.') }}</p>
+<p class="actions"><a class="primary" href="{{ url_for('projects.sprints.plan', project_id=project.id, sprint_id=sprint_id) }}">{{ tr('Güncel sprint planını aç') }}</a></p>
 {% endblock %}

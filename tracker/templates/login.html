@@ -1,10 +1,10 @@
 {% from "_icons.html" import icon %}
 <!doctype html>
-<html lang="tr">
+<html lang="{{ g.lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Giriş yap · TrackFlow</title>
+  <title>{{ tr('Giriş yap') }} · TrackFlow</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='trackflow.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='tracker.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
@@ -39,28 +39,29 @@
           <path d="M23 49V36m18 13V25m18 24V32m18 17V16" stroke="#999cff" stroke-width="9" stroke-linecap="round"/>
         </g>
       </svg>
-      <h2>Projenin her aşaması<br>tek bir yerde.</h2>
-      <p>Gereksinimleri planla, sprintleri takip et ve test sonuçlarını ekibinle değerlendir.</p>
+      <h2>{{ tr('Projenin her aşaması') }}<br>{{ tr('tek bir yerde.') }}</h2>
+      <p>{{ tr('Gereksinimleri planla, sprintleri takip et ve test sonuçlarını ekibinle değerlendir.') }}</p>
     </div>
   </aside>
   <main>
     <form method="post">
+      {% include "_language.html" %}
       <input type="hidden" name="form_token" value="{{ form_token }}">
-      <h1>Giriş yap</h1>
-      <p class="description">TrackFlow çalışma alanına devam et.</p>
+      <h1>{{ tr('Giriş yap') }}</h1>
+      <p class="description">{{ tr('TrackFlow çalışma alanına devam et.') }}</p>
       {% if status == 429 %}
-        <p class="alert" role="alert">Çok fazla giriş denemesi yapıldı. 15 dakika sonra tekrar dene.</p>
+        <p class="alert" role="alert">{{ tr('Çok fazla giriş denemesi yapıldı. 15 dakika sonra tekrar dene.') }}</p>
       {% elif status == 401 %}
-        <p class="alert" role="alert">Kullanıcı adı veya şifre hatalı.</p>
+        <p class="alert" role="alert">{{ tr('Kullanıcı adı veya şifre hatalı.') }}</p>
       {% endif %}
-      <label for="username">Kullanıcı adı</label>
+      <label for="username">{{ tr('Kullanıcı adı') }}</label>
       <div class="field">{{ icon("user") }}<input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64" value="{{ username }}"></div>
-      <label for="password">Şifre</label>
+      <label for="password">{{ tr('Şifre') }}</label>
       <div class="field">{{ icon("lock") }}<input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
-        <button type="button" hidden aria-label="Şifreyi göster" aria-pressed="false">{{ icon("eye",20) }}</button>
+        <button type="button" hidden aria-label="{{ tr('Şifreyi göster') }}" aria-pressed="false">{{ icon("eye",20) }}</button>
       </div>
-      <button class="primary" type="submit">Giriş yap {{ icon("arrow") }}</button>
-      <p class="help">Hesabın yoksa proje yöneticinle iletişime geç.</p>
+      <button class="primary" type="submit">{{ tr('Giriş yap') }} {{ icon("arrow") }}</button>
+      <p class="help">{{ tr('Hesabın yoksa proje yöneticinle iletişime geç.') }}</p>
     </form>
   </main>
 </body>

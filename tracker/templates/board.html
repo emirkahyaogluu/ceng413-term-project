@@ -10,42 +10,44 @@
   <h1>Live Sprint Board</h1>
   {% if sprint %}
   <form class="board-picker" method="get">
-    <select name="sprint_id" aria-label="Sprint seçimi">
+    <select name="sprint_id" aria-label="{{ tr('Sprint seçimi') }}">
       {% for item in sprints|reverse %}
       <option value="{{ item.id }}"{% if item.id == sprint.id %} selected{% endif %}>{{ item.name }} · #{{ item.id }}</option>
       {% endfor %}
     </select>
-    <button class="primary">Göster</button>
+    <button class="primary">{{ tr('Göster') }}</button>
   </form>
   {% endif %}
 </div>
 {% if not sprint %}
 <section class="empty">
-  <h2>Henüz sprint yok</h2>
-  {% if not project.archived %}<a href="{{ url_for('.plan', project_id=project.id) }}">İlk sprinti oluştur →</a>{% endif %}
+  <h2>{{ tr('Henüz sprint yok') }}</h2>
+  {% if not project.archived %}<a href="{{ url_for('.plan', project_id=project.id) }}">{{ tr('İlk sprinti oluştur') }} →</a>{% endif %}
 </section>
 {% else %}
 <div class="board-tools">
-  <div class="row-links"><a href="{{ url_for('.plan', project_id=project.id, sprint_id=sprint.id) }}">Sprint planı ↗</a>
+  <div class="row-links"><a href="{{ url_for('.plan', project_id=project.id, sprint_id=sprint.id) }}">{{ tr('Sprint planı') }} ↗</a>
     <a href="{{ url_for('projects.dashboard.index', project_id=project.id, sprint_id=sprint.id) }}">Dashboard ↗</a></div>
   <div class="row-links">
-    <label hidden id="auto-label"><input id="board-auto" type="checkbox" checked> 5 sn’de bir yenile</label>
-    <a id="board-refresh" href="{{ url_for('.board', project_id=project.id, sprint_id=sprint.id) }}">↻ Yenile</a>
+    <label hidden id="auto-label"><input id="board-auto" type="checkbox" checked> {{ tr('5 sn’de bir yenile') }}</label>
+    <a id="board-refresh" href="{{ url_for('.board', project_id=project.id, sprint_id=sprint.id) }}">↻ {{ tr('Yenile') }}</a>
   </div>
 </div>
-<p id="board-notice" role="status"></p>
+<p id="board-notice"
+   data-success="{{ tr('Pano güncellendi.') }}"
+   data-failure="{{ tr('Pano güncellenemedi. Son görüntülenen sonuçlar gösteriliyor.') }}" role="status"></p>
 <div id="board-data" data-sprint="{{ sprint.id }}">
-  <section class="board-progress" aria-label="Sprint ilerlemesi">
+  <section class="board-progress" aria-label="{{ tr('Sprint ilerlemesi') }}">
     <div class="board-summary">
-      <span class="board-state">{{ states[sprint.state] }}{% if project.archived %} · Arşivde{% endif %}</span>
+      <span class="board-state">{{ tr(states[sprint.state]) }}{% if project.archived %} · {{ tr('Arşivde') }}{% endif %}</span>
       <h2>{{ sprint.name }} <small>#{{ sprint.id }}</small></h2>
     </div>
     <div>
       <div class="board-meter">
-        <span>{{ verified }} / {{ total }} gereksinim doğrulandı</span>
-        <strong>%{{ progress }}</strong>
+        <span>{{ verified }} / {{ total }} {{ tr('gereksinim doğrulandı', total) }}</span>
+        <strong>{{ percent(progress) }}</strong>
       </div>
-      <progress aria-label="Doğrulanan gereksinim yüzdesi" max="100" value="{{ progress }}"></progress>
+      <progress aria-label="{{ tr('Doğrulanan gereksinim yüzdesi') }}" max="100" value="{{ progress }}"></progress>
     </div>
   </section>
   {% if total %}
@@ -59,30 +61,30 @@
           {% elif state == 'failed' %}<path d="m7.5 7.5 5 5m0-5-5 5"/>
           {% else %}<path d="M10 5.5V10l3 2"/>{% endif %}
         </svg>
-        {{ labels[state] }} <span>{{ cards|length }}</span>
+        {{ tr(labels[state]) }} <span>{{ cards|length }}</span>
       </h2>
       {% for card in cards %}
       {% set args = dict(project_id=project.id, epic_id=card.epic_id, sprint_id=sprint.id) %}
       <article class="board-card" id="req-{{ card.id }}">
-        <p class="board-epic"><b>REQ-{{ card.id }}</b> · {{ card.epic_name }}{% if card.archived %} · Arşivde{% endif %}</p>
+        <p class="board-epic"><b>REQ-{{ card.id }}</b> · {{ card.epic_name }}{% if card.archived %} · {{ tr('Arşivde') }}{% endif %}</p>
         <h3><a href="{{ url_for('projects.requirements', _anchor='req-' ~ card.id, **args) }}">{{ card.name }} <span aria-hidden="true">↗</span></a></h3>
         <ul>
           {% for case in card.cases %}
           <li><a href="{{ url_for('projects.cases.runs.record', req_id=card.id, case_id=case.id, **args) }}">
             <span><small>TC-{{ case.id }}</small> {{ case.name }}</span>
-            <strong class="{{ case.outcome }}">{{ outcomes[case.outcome] }}</strong>
+            <strong class="{{ case.outcome }}">{{ tr(outcomes[case.outcome]) }}</strong>
           </a></li>
-          {% else %}<li class="description">Henüz test senaryosu yok.</li>{% endfor %}
+          {% else %}<li class="description">{{ tr('Henüz test senaryosu yok.') }}</li>{% endfor %}
         </ul>
-        <a class="board-cases" href="{{ url_for('projects.cases.index', req_id=card.id, **args) }}" aria-label="REQ-{{ card.id }} test senaryoları">Test senaryoları ({{ card.cases|length }}) →</a>
+        <a class="board-cases" href="{{ url_for('projects.cases.index', req_id=card.id, **args) }}" aria-label="REQ-{{ card.id }} {{ tr('test senaryoları') }}">{{ tr('Test senaryoları') }} ({{ card.cases|length }}) →</a>
       </article>
-      {% else %}<p class="board-empty">Bu durumda gereksinim yok.</p>{% endfor %}
+      {% else %}<p class="board-empty">{{ tr('Bu durumda gereksinim yok.') }}</p>{% endfor %}
     </section>
     {% endfor %}
   </div>
   {% else %}
-  <section class="empty"><h2>Bu sprinte henüz gereksinim eklenmedi.</h2>
-    {% if not project.archived and sprint.state != 'completed' %}<a href="{{ url_for('.plan', project_id=project.id, sprint_id=sprint.id) }}">Sprint planına gereksinim ekle →</a>{% endif %}
+  <section class="empty"><h2>{{ tr('Bu sprinte henüz gereksinim eklenmedi.') }}</h2>
+    {% if not project.archived and sprint.state != 'completed' %}<a href="{{ url_for('.plan', project_id=project.id, sprint_id=sprint.id) }}">{{ tr('Sprint planına gereksinim ekle') }} →</a>{% endif %}
   </section>
   {% endif %}
 </div>

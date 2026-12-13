@@ -32,7 +32,7 @@
   });
 
   const date = document.querySelector(".topbar time");
-  date.append(new Intl.DateTimeFormat("tr-TR", {
+  date.append(new Intl.DateTimeFormat(document.documentElement.lang === "en" ? "en-GB" : "tr-TR", {
     day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul"
   }).format(new Date()));
   date.hidden = false;
@@ -43,10 +43,10 @@
   const controls = document.getElementById("project-tools");
   controls.hidden = false;
   function search() {
-    const query = filter.value.trim().toLocaleLowerCase("tr");
+    const query = filter.value.trim().toLocaleLowerCase(document.documentElement.lang);
     let visible = 0;
     for (const card of grid.children) {
-      card.hidden = !card.querySelector("h2").textContent.toLocaleLowerCase("tr").includes(query);
+      card.hidden = !card.querySelector("h2").textContent.toLocaleLowerCase(document.documentElement.lang).includes(query);
       if (!card.hidden) visible++;
     }
     document.getElementById("no-match").hidden = visible > 0;
