@@ -13,10 +13,9 @@ from flask.sessions import SecureCookieSessionInterface
 from werkzeug.exceptions import ServiceUnavailable
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from tracker.db import connect
+from tracker.db import PASSWORD_METHOD, connect
 
 bp = Blueprint("auth", __name__)
-PASSWORD_METHOD = "pbkdf2:sha256:1000000"
 ADMIN_ONLY = {"projects.project_form", "projects.archive_project",
               "projects.archive_epic", "projects.cases.archive"}
 

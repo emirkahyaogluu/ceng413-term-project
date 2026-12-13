@@ -1,5 +1,18 @@
 # TrackFlow
 
+### VibeHub’da ilk yönetici kurulumu
+
+Yalnızca ilk kurulum için web servisine gizli ortam değişkeni olarak
+`TRACKFLOW_INITIAL_ADMIN_PASSWORD` ekleyin. Başka hesaplarda kullanılmayan,
+15–128 karakterlik bir parola seçin. Parolayı Git’e veya sohbete yazmayın.
+Konteyner başlarken `init-db`, mevcut yönetici yoksa ve `admin` adı boşsa
+bu kullanıcıyı yönetici olarak oluşturur. Mevcut hesapların rolünü veya
+parolasını değiştirmez. Değişken tanımsızsa bu adımı atlar.
+
+Başarılı kurulumdan sonra gizli değişkeni kaldırın ve servisi yeniden
+başlatın. `admin` hesabıyla oturum açmayı doğrulayın. Ek hesaplar için
+`create-user` komutunu kullanın.
+
 **Requirements · Sprints · Tests**
 
 TrackFlow, gereksinimleri, epic’leri, sprintleri, test senaryolarını ve sonuçları tek bir çalışma alanında yönetmek için geliştirilen CENG413 dönem projesidir.

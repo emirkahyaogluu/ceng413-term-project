@@ -1,5 +1,6 @@
 """PostgreSQL access and the explicit schema setup command."""
 
+import os
 from pathlib import Path
 
 import click
@@ -8,8 +9,30 @@ from flask import abort, current_app
 from flask.cli import with_appcontext
 from psycopg.rows import dict_row
 from werkzeug.exceptions import ServiceUnavailable
+from werkzeug.security import generate_password_hash
 
 from tracker.results import snapshot_sprint
+
+PASSWORD_METHOD = "pbkdf2:sha256:1000000"
+
+
+def _initial_admin(conn):
+    """Provision once during init-db, never through an HTTP request."""
+    password = os.environ.get("TRACKFLOW_INITIAL_ADMIN_PASSWORD")
+    if password is None:
+        return None
+    if not 15 <= len(password) <= 128 or not password.strip():
+        return "İlk yönetici atlandı. Şifre 15–128 karakter olmalı ve boş olmamalı."
+    # Serialize the existence check and insert across replicas and CLI writers.
+    conn.execute("LOCK TABLE app_users IN SHARE ROW EXCLUSIVE MODE")
+    if conn.execute("SELECT 1 FROM app_users WHERE role = 'admin' LIMIT 1").fetchone():
+        return "Mevcut yönetici korundu. Yeni hesap açılmadı."
+    if conn.execute("SELECT 1 FROM app_users WHERE username = 'admin'").fetchone():
+        return "admin kullanıcı adı kullanımda. Mevcut rol korundu."
+    digest = generate_password_hash(password, method=PASSWORD_METHOD)
+    conn.execute("INSERT INTO app_users (username, password_hash, role) VALUES ('admin', %s, 'admin')",
+                 (digest,))
+    return "İlk TrackFlow yöneticisi oluşturuldu."
 
 
 def connect():
@@ -50,6 +73,9 @@ def init_db():
             ).fetchall()
             for row in missing:
                 snapshot_sprint(conn, row["id"])
+            outcome = _initial_admin(conn)
     except (psycopg.Error, ServiceUnavailable):
         raise click.ClickException("Veritabanı hazırlanamadı. DATABASE_URL ve veritabanı bağlantısını kontrol edin.") from None
+    if outcome:
+        click.echo(outcome)
     click.echo("TrackFlow tabloları hazır.")
