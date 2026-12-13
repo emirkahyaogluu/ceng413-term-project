@@ -15,9 +15,10 @@
 </form>
 {% endif %}
 {% if items %}<ul class="rows">{% for item in items %}
-<li id="req-{{ item.id }}"><div><span class="meta">REQ-{{ item.id }}</span> <span class="pill">{{ statuses[item.id] }}</span><h2>{{ item.name }}</h2>
+<li id="req-{{ item.id }}"><div><span class="meta">REQ-{{ item.id }}</span> <span class="pill" data-requirement-status="{{ item.id }}" aria-live="polite">{{ statuses[item.id] }}</span><h2>{{ item.name }}</h2>
 <p><strong>Kabul kriteri</strong></p><p>{{ item.acceptance_criteria }}</p></div>
 <div class="row-links"><a href="{{ url_for('projects.cases.index', project_id=project.id, epic_id=epic.id, req_id=item.id) }}" aria-label="REQ-{{ item.id }} test senaryoları">Test senaryoları</a>
 {% if not project.archived and not epic.archived %}<a href="{{ url_for('.requirement_form', project_id=project.id, epic_id=epic.id, req_id=item.id) }}" aria-label="REQ-{{ item.id }} gereksinimini düzenle">Düzenle</a>{% endif %}</div></li>
 {% endfor %}</ul>{% else %}<div class="empty"><h2>{{ 'Aramana uyan gereksinim yok' if query else 'Bu epic’te henüz gereksinim yok' }}</h2></div>{% endif %}
+{% include "_live_status.html" %}
 {% endblock %}

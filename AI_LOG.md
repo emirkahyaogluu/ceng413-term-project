@@ -17,6 +17,10 @@ Yapay zekâ katkıları, yapılan düzeltmeler ve gözlenen hatalar burada tutul
 | 2026-12-12 | OpenAI Codex | PR #1 için CI doğrulaması | `21a7575` commit’i için GitHub Actions sonucunu ve yerel PostgreSQL testlerini kontrol ettim. | Yerelde 21 test geçti. GitHub’da testler, bağımlılık tutarlılığı kontrolü, pip-audit taraması ve Docker imajının derlenmesi başarılı. [CENG413 CI #2](https://github.com/emirkahyaogluu/ceng413-term-project/actions/runs/48982700681) |
 | 2026-12-12 | OpenAI Codex | Sprintten test sonucu girişi | Test senaryosu ve sonuç formu bağlantıları başlangıçtaki sprint seçimini taşıyor. Kullanıcı kayıt sırasında seçimini değiştirebiliyor. | İki aktif sprintte seçim, sonucun doğru sprinte yazılması ve doğrudan giriş davranışı geçici PostgreSQL şemalarında doğrulandı. 24 test geçti. |
 
+## 13 Aralık 2026 · PR incelemesi
+
+OpenAI Codex ile daha önce gönderilen bir formdaki değişikliklerin korunması, sprint ve gereksinim durumlarının beş saniyede bir güncellenmesi ve hazır olma kontrolünde imza anahtarı ile tablo erişiminin doğrulanması eklendi. PostgreSQL ile 28 test geçti. Node.js ortamında örnek sayfa verileriyle durum güncellemesi, kullanıcı seçimlerinin korunması ve bağlantı kesintisi sonrası yeniden deneme kontrol edildi.
+
 ## İlk PR sürümünün doğrulama sonuçları (`21a7575`)
 
 - Python sürümü: 3.14.6

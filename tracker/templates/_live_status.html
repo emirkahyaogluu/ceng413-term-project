@@ -1,0 +1,4 @@
+{% if statuses %}
+<p class="description" role="status" id="status-notice" hidden></p>
+<script defer src="{{ url_for('static', filename='live_status.js') }}"></script>
+{% endif %}

@@ -73,5 +73,7 @@ def plan(project_id, sprint_id=None):
                                         _anchor=f"sprint-{sprint_id}"), code=303)
         assigned_ids = [row["id"] for row in choices if row["assigned"]]
         statuses = requirement_states(conn, assigned_ids, sprint_id=sprint_id) if assigned_ids else {}
+    if sprint_id is not None and not writing and request.args.get("format") == "statuses":
+        return {"statuses": statuses}
     return render_template("sprint_form.html", project=project, sprint_id=sprint_id, data=data, statuses=statuses,
                            choices=choices, selected=selected, states=STATES, errors=errors), 422 if errors else 200

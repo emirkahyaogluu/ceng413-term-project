@@ -10,12 +10,40 @@ from tracker.results import OUTCOMES, RUN_OUTCOMES, combined_outcome
 bp = Blueprint("runs", __name__)
 
 
+def save_run(conn, case_id, sprint_id, submission_id, results):
+    """Return the saved run ID, or None if a reused form contains different data."""
+    run = conn.execute(
+        """INSERT INTO test_runs (case_id, sprint_id, submission_id, outcome)
+           VALUES (%s, %s, %s, %s) ON CONFLICT (case_id, submission_id) DO NOTHING RETURNING id""",
+        (case_id, sprint_id, submission_id, combined_outcome(list(results.values()))),
+    ).fetchone()
+    if run:
+        with conn.cursor() as cursor:
+            cursor.executemany(
+                "INSERT INTO step_results (run_id, step_id, outcome) VALUES (%s, %s, %s)",
+                [(run["id"], step_id, result) for step_id, result in results.items()],
+            )
+        return run["id"]
+
+    previous = conn.execute(
+        """SELECT r.id, r.sprint_id, sr.step_id, sr.outcome
+           FROM test_runs r JOIN step_results sr ON sr.run_id = r.id
+           WHERE r.case_id = %s AND r.submission_id = %s""",
+        (case_id, submission_id),
+    ).fetchall()
+    if previous and previous[0]["sprint_id"] == sprint_id:
+        if {row["step_id"]: row["outcome"] for row in previous} == results:
+            return previous[0]["id"]
+    return None
+
+
 @bp.route("/<int:case_id>/runs", methods=["GET", "POST"])
 def record(project_id, epic_id, req_id, case_id):
     writing = request.method == "POST"
     errors = []
     selected = {}
     submission_id = uuid4()
+    conflict = False
     with connect() as conn:
         query = """SELECT c.name, p.archived OR e.archived AS archived
                    FROM test_cases c JOIN requirements r ON r.id = c.requirement_id
@@ -50,23 +78,14 @@ def record(project_id, epic_id, req_id, case_id):
             if not steps or any(value not in OUTCOMES for value in selected.values()):
                 errors.append("Her test adımı için bir sonuç seç.")
             if not errors:
-                run = conn.execute(
-                    """INSERT INTO test_runs (case_id, sprint_id, submission_id, outcome)
-                       VALUES (%s, %s, %s, %s) ON CONFLICT (case_id, submission_id) DO NOTHING RETURNING id""",
-                    (case_id, int(sprint) if sprint else None, submission_id, combined_outcome(list(selected.values()))),
-                ).fetchone()
-                if run:
-                    with conn.cursor() as cursor:
-                        cursor.executemany(
-                            "INSERT INTO step_results (run_id, step_id, outcome) VALUES (%s, %s, %s)",
-                            [(run["id"], key, result) for key, result in selected.items()],
-                        )
-                else:
-                    run = conn.execute("SELECT id FROM test_runs WHERE case_id = %s AND submission_id = %s",
-                                       (case_id, submission_id)).fetchone()
-                return redirect(url_for(".record", **request.view_args,
-                                        sprint_id=source_sprint if source_sprint in sprint_ids else None,
-                                        _anchor=f"run-{run['id']}"), code=303)
+                run_id = save_run(conn, case_id, int(sprint) if sprint else None, submission_id, selected)
+                if run_id is not None:
+                    return redirect(url_for(".record", **request.view_args,
+                                            sprint_id=source_sprint if source_sprint in sprint_ids else None,
+                                            _anchor=f"run-{run_id}"), code=303)
+                conflict = True
+                submission_id = uuid4()
+                errors.append("Bu form daha önce farklı seçimlerle kaydedildi. Aşağıdaki seçimlerini kontrol edip yeni bir sonuç olarak kaydedebilirsin.")
         elif source_sprint is not None:
             if source_sprint not in sprint_ids:
                 abort(404, "Bu gereksinim belirtilen sprintte bulunmuyor.")
@@ -84,7 +103,8 @@ def record(project_id, epic_id, req_id, case_id):
     runs = {}
     for row in history:
         runs.setdefault(row["id"], []).append(row)
+    status = 422 if errors else 200
     return render_template("runs.html", case=case, case_id=case_id, req_id=req_id, steps=steps, sprints=sprints,
                            sprint=sprint, selected=selected, submission_id=submission_id, outcomes=OUTCOMES,
                            runs=runs, run_outcomes=RUN_OUTCOMES, errors=errors,
-                           project_id=project_id, epic_id=epic_id), 422 if errors else 200
+                           project_id=project_id, epic_id=epic_id, conflict=conflict), 409 if conflict else status

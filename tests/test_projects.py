@@ -2,6 +2,7 @@
 
 from html.parser import HTMLParser
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -57,6 +58,15 @@ def test_home_opens_project_list_in_a_browser():
     client = create_app({"TESTING": True}).test_client()
     response = client.get("/", headers={"Accept": "text/html,application/xhtml+xml"})
     assert response.location == "/projects/"
+
+
+def test_readiness_requires_the_initialized_schema(app):
+    client = app.test_client()
+    assert client.get("/readyz").status_code == 200
+    with psycopg.connect(app.config["DATABASE_URL"]) as conn:
+        conn.execute("ALTER TABLE step_results RENAME TO missing_step_results")
+    assert client.get("/readyz").status_code == 503
+    assert client.get("/healthz").status_code == 200
 
 
 def test_project_epic_workflow_persists_across_sessions(app):
@@ -341,6 +351,41 @@ def test_run_rejects_incomplete_results_and_unrelated_sprint(run_setup):
     post(project + "/epics/1/archive")
     assert "Test sonucunu kaydet" not in client.get(path).get_data(as_text=True)
     assert post(path, **data).status_code == 409
+
+
+def test_reused_form_detects_changed_steps_and_sprint(run_setup):
+    client, post, project, requirements, cases = run_setup
+    path = cases + "/1/runs"
+    data = dict(submission_id=str(uuid4()), sprint_id="1", result_1="failed", result_2="passed")
+    saved = post(path, **data)
+    assert saved.status_code == 303
+    assert post(path, **data).location == saved.location
+    assert post(path, **{**data, "sprint_id": "2"}).status_code == 409
+    data.update(result_2="failed")
+    conflict = post(path, **data)
+    assert conflict.status_code == 409
+    html = conflict.get_data(as_text=True)
+    assert "Yeni sonuç olarak kaydet" in html
+    assert html.count('value="failed" selected') == 2
+    assert html.count('<article class="case-card"') == 1
+    data["submission_id"] = re.search(r'name="submission_id" value="([^"]+)"', html).group(1)
+    assert post(path, **data).status_code == 303
+    assert client.get(path).get_data(as_text=True).count('<article class="case-card"') == 2
+
+
+def test_live_status_keeps_sprint_and_search_scope(run_setup):
+    client, post, project, requirements, cases = run_setup
+    board = project + "/sprints/1"
+    for path in (requirements, board):
+        html = client.get(path).get_data(as_text=True)
+        assert 'data-requirement-status="1"' in html and "live_status.js" in html
+        assert client.get(path + "?format=statuses").json == {"statuses": {"1": "Test bekliyor"}}
+    post(cases + "/1/runs", submission_id=str(uuid4()), sprint_id="1", result_1="passed", result_2="failed")
+    for path in (requirements, board):
+        assert client.get(path + "?format=statuses").json == {"statuses": {"1": "Başarısız"}}
+    assert client.get(requirements + "?q=nothing&format=statuses").json == {"statuses": {}}
+    assert client.get(project + "/sprints/2?format=statuses").json == {"statuses": {"1": "Test bekliyor"}}
+    assert client.get(project + "/sprints/99?format=statuses").status_code == 404
 
 
 @pytest.mark.parametrize("sprint_id, other_id", [(1, 2), (2, 1)])

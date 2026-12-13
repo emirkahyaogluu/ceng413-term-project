@@ -181,6 +181,8 @@ def requirements(project_id, epic_id):
                ORDER BY id""", (epic_id, query),
         ).fetchall()
         statuses = requirement_states(conn, [item["id"] for item in items])
+    if request.args.get("format") == "statuses":
+        return {"statuses": statuses}
     return render_template("requirements.html", project=project, epic=epic, items=items, query=query, statuses=statuses)
 
 

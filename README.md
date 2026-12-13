@@ -64,6 +64,10 @@ Bir test senaryosunda **Test sonucu gir** bağlantısını açın. Sprinti seçi
 
 Sonuçlar tarih ve sprint bilgisiyle test geçmişine eklenir.
 
+Sprint planından açılan sonuç formunda o sprint seçili gelir. Aynı formu aynı seçimlerle tekrar gönderirseniz uygulama mevcut kaydı gösterir. Seçimler değiştiyse **Yeni sonuç olarak kaydet** düğmesiyle ayrı bir kayıt oluşturabilirsiniz.
+
+Gereksinim ve sprint sayfaları açık ve görünürken test durumları beş saniyede bir güncellenir. Bu işlem arama metnini ve kaydedilmemiş sprint seçimlerini korur.
+
 ### Otomatik durum hesaplama
 
 | Koşul | Sonuç |
@@ -205,11 +209,11 @@ VibeHub deployment işlemi henüz tamamlanmamıştır.
 | --- | --- |
 | GET / | Uygulama bilgisi veya proje listesine yönlendirme |
 | GET /healthz | Uygulamanın çalıştığını kontrol eder |
-| GET /readyz | PostgreSQL bağlantısını kontrol eder |
+| GET /readyz | Form imza anahtarını, PostgreSQL bağlantısını ve uygulama tablolarına erişimi kontrol eder |
 
 `/healthz` uygulama çalışıyorsa HTTP 200 döndürür.
 
-`/readyz` PostgreSQL üzerinde SELECT 1 sorgusunu çalıştırır. Bağlantı başarılıysa HTTP 200, aksi halde HTTP 503 döndürür.
+`/readyz` için `SECRET_KEY` ve `DATABASE_URL` tanımlı olmalı, uygulama gerekli PostgreSQL tablolarını okuyabilmelidir. Bu koşullar sağlandığında HTTP 200, aksi halde HTTP 503 döner.
 
 ## Automated Tests
 
@@ -246,7 +250,9 @@ PR #1 için otomatik testler, bağımlılık kontrolleri ve Docker imajının de
 
 ## Local Verification Results
 
-12 Aralık 2026 tarihinde gerçekleştirilen yerel kontroller:
+13 Aralık 2026 tarihinde geçici PostgreSQL şemalarıyla 28 testin tamamı geçti.
+
+12 Aralık 2026 tarihinde ilk PR sürümü için gerçekleştirilen yerel kontroller:
 
 | Kontrol | Sonuç |
 | --- | --- |

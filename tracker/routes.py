@@ -29,10 +29,12 @@ def health():
 
 @bp.get("/readyz")
 def ready():
-    """Report readiness only after a successful PostgreSQL query."""
+    """Verify form signing and read access to the tracker schema."""
     database_url = current_app.config["DATABASE_URL"]
     if not database_url:
         return jsonify(status="not_ready", database="not_configured"), 503
+    if not current_app.secret_key:
+        return jsonify(status="not_ready", configuration="incomplete"), 503
 
     try:
         with psycopg.connect(
@@ -40,7 +42,14 @@ def ready():
             connect_timeout=current_app.config["DATABASE_CONNECT_TIMEOUT"],
         ) as connection:
             with connection.cursor() as cursor:
-                cursor.execute("SELECT 1")
+                # LIMIT 0 checks relation names and read permissions without scanning data.
+                cursor.execute("""
+                    SELECT 1 WHERE NOT EXISTS (
+                        SELECT 1 FROM projects, epics, requirements, test_cases, test_steps,
+                                      sprints, sprint_requirements, test_runs, step_results
+                        LIMIT 0
+                    )
+                """)
                 if cursor.fetchone() != (1,):
                     return jsonify(status="not_ready", database="unavailable"), 503
     except psycopg.Error:

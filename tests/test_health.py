@@ -46,9 +46,17 @@ def test_readiness_without_configuration_does_not_claim_success(client):
     connect.assert_not_called()
 
 
+def test_readiness_requires_signing_key():
+    app = create_app({"TESTING": True, "DATABASE_URL": "postgresql://localhost/tracker", "SECRET_KEY": ""})
+    with patch("tracker.routes.psycopg.connect") as connect:
+        assert app.test_client().get("/readyz").status_code == 503
+        assert app.test_client().get("/healthz").status_code == 200
+        connect.assert_not_called()
+
+
 def test_readiness_runs_a_query_and_closes_the_connection():
     database_url = "postgresql://localhost/tracker"
-    app = create_app({"TESTING": True, "DATABASE_URL": database_url})
+    app = create_app({"TESTING": True, "DATABASE_URL": database_url, "SECRET_KEY": "test"})
     connection = MagicMock()
     cursor = connection.__enter__.return_value.cursor.return_value.__enter__.return_value
     cursor.fetchone.return_value = (1,)
@@ -59,14 +67,14 @@ def test_readiness_runs_a_query_and_closes_the_connection():
     assert response.status_code == 200
     assert response.json == {"status": "ok", "database": "connected"}
     connect.assert_called_once_with(database_url, connect_timeout=3)
-    cursor.execute.assert_called_once_with("SELECT 1")
+    cursor.execute.assert_called_once()
     connection.__exit__.assert_called_once()
 
 
 @pytest.mark.parametrize("error_type", [psycopg.OperationalError, psycopg.ProgrammingError])
 def test_database_errors_do_not_expose_connection_details(error_type, caplog):
     private_detail = "sensitive-connection-detail"
-    app = create_app({"TESTING": True, "DATABASE_URL": "postgresql://localhost/tracker"})
+    app = create_app({"TESTING": True, "DATABASE_URL": "postgresql://localhost/tracker", "SECRET_KEY": "test"})
 
     with patch("tracker.routes.psycopg.connect", side_effect=error_type(private_detail)):
         response = app.test_client().get("/readyz")
@@ -78,7 +86,7 @@ def test_database_errors_do_not_expose_connection_details(error_type, caplog):
 
 
 def test_unexpected_query_result_does_not_claim_readiness():
-    app = create_app({"TESTING": True, "DATABASE_URL": "postgresql://localhost/tracker"})
+    app = create_app({"TESTING": True, "DATABASE_URL": "postgresql://localhost/tracker", "SECRET_KEY": "test"})
     connection = MagicMock()
     cursor = connection.__enter__.return_value.cursor.return_value.__enter__.return_value
     cursor.fetchone.return_value = None
@@ -91,7 +99,7 @@ def test_unexpected_query_result_does_not_claim_readiness():
 
 
 def test_malformed_database_url_returns_a_safe_error():
-    app = create_app({"TESTING": True, "DATABASE_URL": "invalid connection configuration"})
+    app = create_app({"TESTING": True, "DATABASE_URL": "invalid connection configuration", "SECRET_KEY": "test"})
 
     response = app.test_client().get("/readyz")
 
