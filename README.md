@@ -39,6 +39,8 @@ Yazılım geliştirme süreçlerinde proje gereksinimlerinin, epic'lerin, sprint
 - Otomatik gereksinim durumu hesaplama
 - Sprint bazında test sonuçları
 - Test çalıştırma geçmişi
+- Live Sprint Board ve sprint ilerleme yüzdesi
+- Tamamlanan sprintler için salt okunur sonuç geçmişi
 
 ## Projeler ve epic'ler
 
@@ -58,13 +60,25 @@ Proje sayfasında **Sprintler** bölümünden **+ Sprint ekle** düğmesini aç�
 
 **Sprint oluştur** ile planı kaydedin. Proje sayfasında sprint adına tıklayarak gereksinim ekleyip çıkarabilir, durumu **Planlandı**, **Aktif** veya **Tamamlandı** olarak güncelleyebilirsiniz.
 
+**Tamamlandı** seçimini kaydetmeden önce sprint kapsamını kontrol edin. Bu işlem sprinti düzenlemeye ve yeni sonuç girişine kapatır. Kapanışta gereksinim adı, kabul kriteri, epic adı, senaryo listesi ve her senaryonun o sprintteki son sonucu saklanır. Diğer sprintlerde eklenen senaryolar ve sonuçlar bu geçmişi değiştirmez.
+
+## Live Sprint Board
+
+Proje sayfasındaki **Sprintler** bölümünden **Live Sprint Board** bağlantısını açın. Pano en son oluşturulan aktif sprinti, aktif sprint yoksa en son oluşturulan sprinti açar. Belirli bir sprint için satırdaki **Panoyu aç** bağlantısını kullanın veya panoda sprinti seçip **Göster** düğmesine basın.
+
+Gereksinimler **Test bekliyor**, **Başarısız** ve **Doğrulandı** sütunlarında gruplanır. İlerleme, doğrulanan gereksinim sayısının toplam gereksinim sayısına oranıdır. Yüzde aşağı yuvarlanır. Boş sprintte ilerleme %0 gösterilir. Kart başlığı gereksinimi, senaryo satırı ise seçilen sprintin sonuç ekranını açar.
+
+Pano görünürken her 30 saniyede bir güncellenir. Otomatik yenileme kapatılabilir. **Yenile** düğmesiyle son sonuçları istediğiniz zaman alabilirsiniz. Bağlantı kesilirse mevcut sonuçlar ekranda kalır.
+
 ## Test sonuçları
 
 Bir test senaryosunda **Test sonucu gir** bağlantısını açın. Sprinti seçin ve her adımı **Geçti**, **Kaldı** veya **Çalıştırılmadı** olarak kaydedin.
 
 Sonuçlar tarih ve sprint bilgisiyle test geçmişine eklenir.
 
-Sprint planından açılan sonuç formunda o sprint seçili gelir. Aynı formu aynı seçimlerle tekrar gönderirseniz uygulama mevcut kaydı gösterir. Seçimler değiştiyse **Yeni sonuç olarak kaydet** düğmesiyle ayrı bir kayıt oluşturabilirsiniz.
+Sprintten açılan sonuç formunda o sprint seçili gelir. Doğrudan girişte tek aktif sprint varsa otomatik seçilir. Birden fazla aktif sprint varsa hedef sprinti veya **Sprint dışında** seçeneğini açıkça seçin. Kaydın ardından sonuç hangi kapsama yazıldıysa o kapsamın geçmişi gösterilir.
+
+Aynı formu aynı seçimlerle tekrar gönderirseniz uygulama mevcut kaydı gösterir. Sprint veya adım sonuçları değiştiyse seçimleriniz korunur. **Yeni sonuç olarak kaydet** düğmesiyle ayrı bir kayıt oluşturabilirsiniz. Form açıkken tamamlanan bir sprinte yeni sonuç kaydedilemez.
 
 Gereksinim ve sprint sayfaları açık ve görünürken test durumları beş saniyede bir güncellenir. Bu işlem arama metnini ve kaydedilmemiş sprint seçimlerini korur.
 
@@ -78,7 +92,13 @@ Gereksinim ve sprint sayfaları açık ve görünürken test durumları beş san
 | Gereksinime bağlı tüm testler başarılı | Doğrulandı |
 | Test yok veya başarısız test bulunmadan tamamlanmamış testler var | Test bekliyor |
 
-Gereksinimler sayfası her senaryonun son sonucunu kullanır. Sprint planındaki **Sprint test sonuçları** aynı kuralları o sprintte kaydedilen sonuçlara uygular.
+Gereksinimler, test senaryoları ve test geçmişi ekranlarında **Sonuç kapsamı** menüsü bulunur.
+
+- **Genel** görünüm, her senaryonun sprint içi ve dışındaki tüm kayıtlar arasından son sonucunu kullanır.
+- **Sprint dışında** yalnızca sprinte bağlı olmayan çalıştırmaları gösterir.
+- Belirli bir sprint seçildiğinde yalnızca o sprintin sonuçları değerlendirilir. Başka bir sprintte geçen bir test bu sprinti doğrulamaz.
+
+Gereksinim listesi ve sprint planında canlı durum sorguları (`format=statuses`) sayfayla aynı filtreleri ve hesaplama kurallarını kullanır.
 
 ## Sistem mimarisi
 
@@ -169,6 +189,8 @@ docker rm ceng413-tracker-test
 - Multi-stage Docker build
 - Sabit Python base image sürümü
 - Non-root kullanıcı (UID 65532)
+- Bağımlılıkların `pip check` ile kontrolü ve çalışma imajından pip ile ensurepip araçlarının kaldırılması
+- Seçili Debian paketlerinin imaj oluşturulurken güncellenmesi
 - Ortam değişkenleriyle yapılandırma
 - .dockerignore ile gizli dosyaların dışlanması
 - Gunicorn üretim sunucusu
@@ -191,17 +213,21 @@ VibeHub yapılandırmasında kullanılacak ortam değişkenleri:
 | SECRET_KEY | Flask oturum ve form güvenliği anahtarı |
 | PORT | Uygulama portu, varsayılan 8080 |
 
-Hedef veritabanında ilk tablo kurulumu için:
+Docker başlangıç komutu Gunicorn'dan önce `init-db` çalıştırır. Kurulum başarısız olursa web sunucusu başlamaz. Docker dışında ilk kurulum veya mevcut şemayı güncellemek için aşağıdaki komutu kullanın.
 
 ```bash
 python -m flask --app tracker init-db
 ```
 
+Eski dokuz tabloluk kurulumda `init-db`, `sprint_snapshots` tablosunu ekler. Daha önce tamamlanan sprintlerde kayıtlı bir kapanış görüntüsü yoksa ilk geçişte erişilebilen veriyi saklar. Eski kapanış anı sonradan yapılan değişikliklerden geri oluşturulamaz. Tekrar çalıştırmak kayıtlı görüntülerin üzerine yazmaz.
+
+Geçişten önce yedeği ve tablo oluşturma yetkisini kontrol edin. Eski sürüm kapanış kilidini uygulamadığı için şema geçişi sırasında eski sürümün yazma işlemlerini durdurun.
+
 Yerel Compose ve `.env` hazırlama adımları yalnızca geliştirme ortamı içindir.
 
 VibeHub üzerinde liveness ve readiness kontrolleri ile CPU ve bellek limitleri yapılandırılmalıdır.
 
-VibeHub deployment işlemi henüz tamamlanmamıştır.
+Bu entegrasyon sürümü yalnızca yerel ortamda test edildi.
 
 ## Health Checks
 
@@ -213,7 +239,7 @@ VibeHub deployment işlemi henüz tamamlanmamıştır.
 
 `/healthz` uygulama çalışıyorsa HTTP 200 döndürür.
 
-`/readyz` için `SECRET_KEY` ve `DATABASE_URL` tanımlı olmalı, uygulama gerekli PostgreSQL tablolarını okuyabilmelidir. Bu koşullar sağlandığında HTTP 200, aksi halde HTTP 503 döner.
+`/readyz` için `SECRET_KEY` ve `DATABASE_URL` tanımlı olmalı, uygulama `sprint_snapshots` dahil on PostgreSQL tablosunu okuyabilmelidir. Bu koşullar sağlandığında HTTP 200, aksi halde HTTP 503 döner. Docker HEALTHCHECK, süreç sağlığını `/healthz` üzerinden izler.
 
 ## Automated Tests
 
@@ -250,7 +276,9 @@ PR #1 için otomatik testler, bağımlılık kontrolleri ve Docker imajının de
 
 ## Local Verification Results
 
-13 Aralık 2026 tarihinde geçici PostgreSQL şemalarıyla 28 testin tamamı geçti.
+13 Aralık 2026 tarihinde yerel PostgreSQL üzerinde geçici şemalarla entegrasyon sürümünün 52 testi geçti. Önceki iki sürümdeki 28 ve 42 testin 21'i ortaktı. Birleşik 49 teste üç entegrasyon testi eklendi.
+
+Yeni testler canlı durum sorguları ile kapanmış sprint panosunun tutarlılığını, değiştirilen formun yeniden gönderilmesini ve eski veritabanı şemasından geçişte kayıtların korunmasını kapsar.
 
 12 Aralık 2026 tarihinde ilk PR sürümü için gerçekleştirilen yerel kontroller:
 

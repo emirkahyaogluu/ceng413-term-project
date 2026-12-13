@@ -1,0 +1,20 @@
+{% macro scope_label(sprint, sprints) -%}
+  {%- if sprint is none -%}Genel · tüm sprintler ve sprint dışı
+  {%- elif sprint == '' -%}Sprint dışında
+  {%- else -%}
+    {%- for item in sprints if item.id|string == sprint -%}{{ item.name }} · #{{ item.id }}{%- endfor -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro scope_menu(sprint, sprints, query=none) %}
+<details class="case-context">
+  <summary>Sonuç kapsamı · <strong>{{ scope_label(sprint, sprints) }}</strong></summary>
+  <nav class="row-links" aria-label="Sonuç kapsamı">
+    <a href="{{ url_for(request.endpoint, q=query, **request.view_args) }}">Genel</a>
+    <a href="{{ url_for(request.endpoint, sprint_id='', q=query, **request.view_args) }}">Sprint dışında</a>
+    {% for item in sprints %}
+    <a href="{{ url_for(request.endpoint, sprint_id=item.id, q=query, **request.view_args) }}">{{ item.name }} · #{{ item.id }}</a>
+    {% endfor %}
+  </nav>
+</details>
+{% endmacro %}

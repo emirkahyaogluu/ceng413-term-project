@@ -9,7 +9,7 @@ from werkzeug.exceptions import ServiceUnavailable
 
 from tracker.db import connect, project_row
 from tracker.cases import bp as cases_bp
-from tracker.sprints import STATES, bp as sprints_bp
+from tracker.sprints import STATES, available_sprints, bp as sprints_bp, is_completed, sprint_context
 from tracker.results import requirement_states
 
 bp = Blueprint("projects", __name__, url_prefix="/projects")
@@ -174,16 +174,31 @@ def requirements(project_id, epic_id):
     with connect() as conn:
         project = project_row(conn, project_id)
         epic = epic_row(conn, project_id, epic_id)
+        sprints = available_sprints(conn, project_id)
+        sprint = sprint_context(sprints)
+        sprint_id = int(sprint) if sprint else None
+        completed = is_completed(sprints, sprint)
         items = conn.execute(
-            """SELECT id, name, acceptance_criteria FROM requirements
-               WHERE epic_id = %s
-                 AND strpos(lower(name || ' ' || acceptance_criteria), lower(%s)) > 0
-               ORDER BY id""", (epic_id, query),
+            """WITH scoped AS (
+                   SELECT r.id, COALESCE(snap.name, r.name) AS name,
+                          COALESCE(snap.acceptance_criteria, r.acceptance_criteria) AS acceptance_criteria,
+                          snap.epic_name
+                   FROM requirements r LEFT JOIN sprint_requirements sr
+                     ON sr.requirement_id = r.id AND sr.sprint_id = %s
+                   LEFT JOIN sprint_snapshots snap USING (sprint_id, requirement_id)
+                   WHERE r.epic_id = %s AND (%s::int IS NULL OR sr.requirement_id IS NOT NULL)
+               )
+               SELECT * FROM scoped
+               WHERE strpos(lower(name || ' ' || acceptance_criteria), lower(%s)) > 0
+               ORDER BY id""", (sprint_id, epic_id, sprint_id, query),
         ).fetchall()
-        statuses = requirement_states(conn, [item["id"] for item in items])
+        if completed and items:
+            epic["name"] = items[0]["epic_name"]
+        statuses = requirement_states(conn, [item["id"] for item in items], sprint_id=sprint)
     if request.args.get("format") == "statuses":
         return {"statuses": statuses}
-    return render_template("requirements.html", project=project, epic=epic, items=items, query=query, statuses=statuses)
+    return render_template("requirements.html", project=project, epic=epic, items=items, query=query,
+                           statuses=statuses, sprint=sprint, sprints=sprints, completed=completed)
 
 
 @bp.route("/<int:project_id>/epics/<int:epic_id>/requirements/new", methods=["GET", "POST"])
@@ -193,6 +208,10 @@ def requirement_form(project_id, epic_id, req_id=None):
     with connect() as conn:
         project = project_row(conn, project_id, for_write=request.method == "POST")
         epic = epic_row(conn, project_id, epic_id)
+        sprints = available_sprints(conn, project_id, req_id)
+        sprint = sprint_context(sprints)
+        if is_completed(sprints, sprint):
+            abort(409, "Tamamlanan sprintte gereksinim değiştirilemez.")
         if project["archived"] or epic["archived"]:
             abort(409, "Arşivdeki kayıtlarda gereksinimler değiştirilemez.")
         if req_id is not None:
@@ -222,6 +241,6 @@ def requirement_form(project_id, epic_id, req_id=None):
                         (name, criteria, req_id, epic_id),
                     )
                 return redirect(url_for(".requirements", project_id=project_id, epic_id=epic_id,
-                                        _anchor=f"req-{req_id}"), code=303)
+                                        sprint_id=sprint, _anchor=f"req-{req_id}"), code=303)
     return render_template("requirement_form.html", project=project, epic=epic, data=data,
-                           editing=req_id is not None, errors=errors), 422 if errors else 200
+                           editing=req_id is not None, sprint=sprint, errors=errors), 422 if errors else 200

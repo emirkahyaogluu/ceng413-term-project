@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set heading = 'Gereksinimi düzenle' if editing else 'Yeni gereksinim' %}
-{% set list_url = url_for('.requirements', project_id=project.id, epic_id=epic.id) %}
+{% set list_url = url_for('.requirements', project_id=project.id, epic_id=epic.id, sprint_id=sprint) %}
 {% block title %}{{ heading }} · {{ epic.name }}{% endblock %}
 {% block content %}
 <a class="back" href="{{ list_url }}">← {{ epic.name }} / Gereksinimler</a>

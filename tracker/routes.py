@@ -46,7 +46,7 @@ def ready():
                 cursor.execute("""
                     SELECT 1 WHERE NOT EXISTS (
                         SELECT 1 FROM projects, epics, requirements, test_cases, test_steps,
-                                      sprints, sprint_requirements, test_runs, step_results
+                                      sprints, sprint_requirements, sprint_snapshots, test_runs, step_results
                         LIMIT 0
                     )
                 """)

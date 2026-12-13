@@ -18,14 +18,19 @@
 <section class="section" aria-labelledby="sprint-heading">
   <div class="heading">
     <h2 id="sprint-heading">Sprintler</h2>
-    {% if not project.archived %}<a class="primary" href="{{ url_for('projects.sprints.plan', project_id=project.id) }}">+ Sprint ekle</a>{% endif %}
+    <div class="row-links">
+      <a class="secondary" href="{{ url_for('projects.sprints.board', project_id=project.id) }}">Live Sprint Board</a>
+      {% if not project.archived %}<a class="primary" href="{{ url_for('projects.sprints.plan', project_id=project.id) }}">+ Sprint ekle</a>{% endif %}
+    </div>
   </div>
   {% if sprints %}
   <ul class="rows">{% for sprint in sprints %}
     <li id="sprint-{{ sprint.id }}">
       <div><a class="item" href="{{ url_for('projects.sprints.plan', project_id=project.id, sprint_id=sprint.id) }}">{{ sprint.name }}</a>
       <p>{{ sprint.requirement_count }} gereksinim</p></div>
-      <span class="pill">{{ sprint_states[sprint.state] }}</span>
+      <div class="row-links"><span class="pill">{{ sprint_states[sprint.state] }}</span>
+        <a href="{{ url_for('projects.sprints.board', project_id=project.id, sprint_id=sprint.id) }}" aria-label="{{ sprint.name }} panosunu aç">Panoyu aç →</a>
+      </div>
     </li>
   {% endfor %}</ul>
   {% else %}<p class="description">Henüz sprint yok.</p>{% endif %}
