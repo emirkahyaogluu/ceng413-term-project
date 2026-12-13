@@ -3,10 +3,77 @@
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from tracker.db import connect, project_row
-from tracker.results import requirement_states
+from tracker.results import OUTCOMES, REQUIREMENT_STATES, requirement_results, requirement_states, snapshot_sprint
 
 bp = Blueprint("sprints", __name__, url_prefix="/<int:project_id>/sprints")
 STATES = {"planned": "Planlandı", "active": "Aktif", "completed": "Tamamlandı"}
+
+
+def available_sprints(conn, project_id, req_id=None, *, case_id=None):
+    return conn.execute(
+        """SELECT s.id, s.name, s.state FROM sprints s
+           WHERE s.project_id = %s AND (%s::int IS NULL OR EXISTS (
+               SELECT 1 FROM sprint_requirements sr
+               LEFT JOIN sprint_snapshots snap USING (sprint_id, requirement_id)
+               WHERE sr.sprint_id = s.id AND sr.requirement_id = %s
+                 AND (%s::int IS NULL OR snap.sprint_id IS NULL OR
+                      snap.cases @> jsonb_build_array(jsonb_build_object('id', %s::int)))
+           )) ORDER BY s.id""", (project_id, req_id, req_id, case_id, case_id)
+    ).fetchall()
+
+
+def sprint_context(sprints):
+    values = request.args.getlist("sprint_id")
+    if not values:
+        return None
+    if len(values) != 1:
+        abort(400)
+    sprint = values[0]
+    if sprint and not any(str(item["id"]) == sprint for item in sprints):
+        abort(409, "Sprint seçimi artık geçerli değil. Sprint planını yeniden aç.")
+    return sprint
+
+
+def is_completed(sprints, sprint_id):
+    return any(str(s["id"]) == sprint_id and s["state"] == "completed" for s in sprints)
+
+
+@bp.get("/board")
+def board(project_id):
+    with connect() as conn:
+        project = project_row(conn, project_id)
+        sprints = available_sprints(conn, project_id)
+        selected = sprint_context(sprints)
+        if selected == "":
+            abort(400, "Pano için bir sprint seç.")
+        if not sprints:
+            return render_template("board.html", project=project, sprint=None)
+        if selected is None:
+            # Pin the URL so a refresh cannot silently switch to another sprint.
+            default = next((s for s in reversed(sprints) if s["state"] == "active"), sprints[-1])
+            return redirect(url_for(".board", project_id=project_id, sprint_id=default["id"]))
+        sprint = next(s for s in sprints if str(s["id"]) == selected)
+        requirements = conn.execute(
+            """SELECT r.id, COALESCE(snap.name, r.name) AS name, e.id AS epic_id,
+                      COALESCE(snap.epic_name, e.name) AS epic_name, e.archived
+               FROM sprint_requirements sr JOIN requirements r ON r.id = sr.requirement_id
+               JOIN epics e ON e.id = r.epic_id
+               LEFT JOIN sprint_snapshots snap USING (sprint_id, requirement_id)
+               WHERE sr.sprint_id = %s AND e.project_id = %s
+               ORDER BY e.id, r.id""", (sprint["id"], project_id)
+        ).fetchall()
+        results = requirement_results(conn, [r["id"] for r in requirements], sprint_id=sprint["id"])
+
+    columns = {"not_run": [], "failed": [], "passed": []}
+    for requirement in requirements:
+        result = results[requirement["id"]]
+        columns[result["outcome"]].append({**requirement, "cases": result["cases"]})
+    total = len(requirements)
+    verified = len(columns["passed"])
+    progress = 100 * verified // total if total else 0
+    return render_template("board.html", project=project, sprints=sprints, sprint=sprint, states=STATES,
+                           columns=columns, labels=REQUIREMENT_STATES, outcomes=OUTCOMES,
+                           total=total, verified=verified, progress=progress)
 
 
 @bp.route("/new", methods=["GET", "POST"])
@@ -26,12 +93,17 @@ def plan(project_id, sprint_id=None):
             ).fetchone()
             if data is None:
                 abort(404)
+            if writing and data["state"] == "completed":
+                abort(409, "Tamamlanan sprint değiştirilemez.")
+
+        read_only = project["archived"] or data["state"] == "completed"
 
         choices = conn.execute(
-            """SELECT r.id, r.name, e.id AS epic_id, e.name AS epic_name, e.archived,
+            """SELECT r.id, COALESCE(snap.name, r.name) AS name, e.id AS epic_id, e.name AS epic_name, e.archived,
                       sr.requirement_id IS NOT NULL AS assigned
                FROM requirements r JOIN epics e ON e.id = r.epic_id
                LEFT JOIN sprint_requirements sr ON sr.requirement_id = r.id AND sr.sprint_id = %s
+               LEFT JOIN sprint_snapshots snap USING (sprint_id, requirement_id)
                WHERE e.project_id = %s AND (NOT e.archived OR sr.requirement_id IS NOT NULL)
                ORDER BY e.id, r.id""", (sprint_id, project_id)
         ).fetchall()
@@ -69,9 +141,12 @@ def plan(project_id, sprint_id=None):
                        SELECT %s, id FROM unnest(%s::int[]) AS selected(id) ON CONFLICT DO NOTHING""",
                     (sprint_id, selected_ids),
                 )
+                if data["state"] == "completed":
+                    snapshot_sprint(conn, sprint_id)
                 return redirect(url_for("projects.detail", project_id=project_id,
                                         _anchor=f"sprint-{sprint_id}"), code=303)
         assigned_ids = [row["id"] for row in choices if row["assigned"]]
         statuses = requirement_states(conn, assigned_ids, sprint_id=sprint_id) if assigned_ids else {}
     return render_template("sprint_form.html", project=project, sprint_id=sprint_id, data=data, statuses=statuses,
+                           read_only=read_only,
                            choices=choices, selected=selected, states=STATES, errors=errors), 422 if errors else 200

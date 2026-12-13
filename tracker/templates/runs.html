@@ -1,18 +1,23 @@
 {% extends "base.html" %}
+{% from "result_scope.html" import scope_menu with context %}
 {% block title %}Test sonucu · TC-{{ case_id }}{% endblock %}
 {% block content %}
-<a class="back" href="{{ url_for('projects.cases.index', project_id=project_id, epic_id=epic_id, req_id=req_id, _anchor='case-' ~ case_id) }}">← REQ-{{ req_id }} / Test senaryoları</a>
+<a class="back" href="{{ url_for('projects.cases.index', project_id=project_id, epic_id=epic_id, req_id=req_id, sprint_id=history_scope, _anchor='case-' ~ case_id) }}">← REQ-{{ req_id }} / Test senaryoları</a>
+{% if history_scope %}<a class="back" href="{{ url_for('projects.sprints.board', project_id=project_id, sprint_id=history_scope) }}">← Live Sprint Board</a>{% endif %}
 <div class="form-wrap">
   <h1>TC-{{ case_id }} · Test sonucu</h1>
   <p class="description">{{ case.name }}</p>
-  {% if not case.archived %}
+  {% if completed %}<p class="description">Tamamlanan sprint · Salt okunur</p>{% endif %}
+  {% if not completed and not case.archived %}
   <form method="post" class="editor">
     <input type="hidden" name="form_token" value="{{ form_token }}">
     <input type="hidden" name="submission_id" value="{{ submission_id }}">
     {% if errors %}<ul class="error" role="alert">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-    <label for="run-sprint">Sprint</label>
-    <select id="run-sprint" name="sprint_id"><option value="">Sprint dışında</option>
-      {% for item in sprints %}<option value="{{ item.id }}"{% if item.id|string == sprint %} selected{% endif %}>{{ item.name }}</option>{% endfor %}
+    <label for="run-sprint">Yeni sonucun kaydedileceği sprint</label>
+    <select id="run-sprint" name="sprint_id">
+      {% if sprint is none %}<option disabled selected>Sprint seçin</option>{% endif %}
+      <option value=""{% if sprint == '' %} selected{% endif %}>Sprint dışında</option>
+      {% for item in sprints if item.state != 'completed' %}<option value="{{ item.id }}"{% if item.id|string == sprint %} selected{% endif %}>{{ item.name }} · #{{ item.id }}</option>{% endfor %}
     </select>
     {% for step in steps %}
     <fieldset class="case-step"><legend>Adım {{ step.position }}</legend>
@@ -27,9 +32,11 @@
   </form>
   {% endif %}
   <section class="section"><h2>Test geçmişi</h2>
+    {{ scope_menu(history_scope, sprints) }}
+    <p>Son sonuç · <strong>{{ outcomes[latest] }}</strong></p>
     {% for id, rows in runs.items() %}{% set run = rows[0] %}
     <article class="case-card" id="run-{{ id }}">
-      <div class="heading"><h3>{{ run.sprint_name or 'Sprint dışında' }}</h3><strong>{{ run_outcomes[run.outcome] }}</strong></div>
+      <div class="heading"><h3>{% if run.sprint_id %}{{ run.sprint_name }} · #{{ run.sprint_id }}{% else %}Sprint dışında{% endif %}</h3><strong>{{ outcomes[run.outcome] }}</strong></div>
       <p class="meta">{{ run.recorded_at.strftime('%d.%m.%Y %H:%M') }} (TSİ)</p>
       <ol>{% for row in rows %}<li>{{ row.action }} · <strong>{{ outcomes[row.step_outcome] }}</strong></li>{% endfor %}</ol>
     </article>

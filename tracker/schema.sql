@@ -73,3 +73,15 @@ CREATE TABLE IF NOT EXISTS step_results (
     outcome text NOT NULL CHECK (outcome IN ('passed', 'failed', 'not_run')),
     PRIMARY KEY (run_id, step_id)
 );
+
+-- One immutable row per requirement, including those with no cases at closure.
+CREATE TABLE IF NOT EXISTS sprint_snapshots (
+    sprint_id integer NOT NULL,
+    requirement_id integer NOT NULL,
+    name text NOT NULL,
+    acceptance_criteria text NOT NULL,
+    epic_name text NOT NULL,
+    cases jsonb NOT NULL,
+    PRIMARY KEY (sprint_id, requirement_id),
+    FOREIGN KEY (sprint_id, requirement_id) REFERENCES sprint_requirements(sprint_id, requirement_id)
+);

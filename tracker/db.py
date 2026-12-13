@@ -9,6 +9,8 @@ from flask.cli import with_appcontext
 from psycopg.rows import dict_row
 from werkzeug.exceptions import ServiceUnavailable
 
+from tracker.results import snapshot_sprint
+
 
 def connect():
     url = current_app.config["DATABASE_URL"]
@@ -40,6 +42,14 @@ def init_db():
     try:
         with connect() as conn:
             conn.execute(schema)
+            # Older installations only have the state visible at migration time.
+            missing = conn.execute(
+                """SELECT DISTINCT s.id FROM sprints s JOIN sprint_requirements sr ON sr.sprint_id = s.id
+                   LEFT JOIN sprint_snapshots snap USING (sprint_id, requirement_id)
+                   WHERE s.state = 'completed' AND snap.sprint_id IS NULL"""
+            ).fetchall()
+            for row in missing:
+                snapshot_sprint(conn, row["id"])
     except (psycopg.Error, ServiceUnavailable):
         raise click.ClickException("Veritabanı hazırlanamadı. DATABASE_URL ve veritabanı bağlantısını kontrol edin.") from None
     click.echo("Tracker tabloları hazır.")

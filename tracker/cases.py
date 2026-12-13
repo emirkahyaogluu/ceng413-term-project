@@ -4,7 +4,8 @@ from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from tracker.db import connect
 from tracker.runs import bp as runs_bp
-from tracker.results import RUN_OUTCOMES
+from tracker.results import OUTCOMES, REQUIREMENT_STATES, requirement_results
+from tracker.sprints import available_sprints, is_completed, sprint_context
 
 bp = Blueprint(
     "cases", __name__,
@@ -32,11 +33,18 @@ def get_requirement(conn, project_id, epic_id, req_id, *, lock=False):
 def index(project_id, epic_id, req_id):
     with connect() as conn:
         requirement = get_requirement(conn, project_id, epic_id, req_id)
-        cases = conn.execute(
-            """SELECT c.id, c.name, (SELECT outcome FROM test_runs WHERE case_id = c.id
-                       ORDER BY id DESC LIMIT 1) AS outcome
-               FROM test_cases c WHERE c.requirement_id = %s ORDER BY c.id""", (req_id,)
-        ).fetchall()
+        sprints = available_sprints(conn, project_id, req_id)
+        sprint = sprint_context(sprints)
+        completed = is_completed(sprints, sprint)
+        if completed:
+            snapshot = conn.execute(
+                """SELECT name, acceptance_criteria, epic_name FROM sprint_snapshots
+                   WHERE sprint_id = %s AND requirement_id = %s""", (int(sprint), req_id)
+            ).fetchone()
+            requirement.update(snapshot)
+        result = requirement_results(conn, [req_id], sprint_id=sprint)[req_id]
+        cases = result["cases"]
+        status = REQUIREMENT_STATES[result["outcome"]]
         steps = conn.execute(
             """SELECT s.case_id, s.position, s.action, s.expected_result
                FROM test_steps s JOIN test_cases c ON c.id = s.case_id
@@ -45,7 +53,8 @@ def index(project_id, epic_id, req_id):
     by_case = {}
     for step in steps:
         by_case.setdefault(step["case_id"], []).append(step)
-    return render_template("cases.html", requirement=requirement, cases=cases, steps=by_case, outcomes=RUN_OUTCOMES,
+    return render_template("cases.html", requirement=requirement, cases=cases, steps=by_case, outcomes=OUTCOMES,
+                           sprint=sprint, sprints=sprints, status=status, completed=completed,
                            project_id=project_id, epic_id=epic_id)
 
 
@@ -74,6 +83,10 @@ def form(project_id, epic_id, req_id, source_id=None):
     name, steps, errors = "", [], []
     with connect() as conn:
         requirement = get_requirement(conn, project_id, epic_id, req_id, lock=request.method == "POST")
+        sprints = available_sprints(conn, project_id, req_id)
+        sprint = sprint_context(sprints)
+        if is_completed(sprints, sprint):
+            abort(409, "Tamamlanan sprinte test senaryosu eklenemez.")
         if requirement["archived"]:
             abort(409, "Arşivdeki kayıtlara test senaryosu eklenemez.")
         if source_id is not None:
@@ -102,7 +115,7 @@ def form(project_id, epic_id, req_id, source_id=None):
                          for i, step in enumerate(steps, 1)],
                     )
                 return redirect(url_for(".index", project_id=project_id, epic_id=epic_id, req_id=req_id,
-                                        _anchor=f"case-{case_id}"), code=303)
+                                        sprint_id=sprint, _anchor=f"case-{case_id}"), code=303)
     return render_template("case_form.html", requirement=requirement, name=name, steps=steps or [{}],
-                           errors=errors, copying=source_id is not None, project_id=project_id,
+                           errors=errors, copying=source_id is not None, sprint=sprint, project_id=project_id,
                            epic_id=epic_id), 422 if errors else 200

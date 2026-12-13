@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}Projeler{% endblock %} · CENG413 Tracker</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='tracker.css') }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
   <header><nav aria-label="Ana menü"><a class="brand" href="{{ url_for('projects.index') }}"><span class="logo" aria-hidden="true">C</span>CENG413 <b>Tracker</b></a></nav></header>

@@ -1,20 +1,26 @@
 {% extends "base.html" %}
+{% from "result_scope.html" import scope_menu with context %}
 {% block title %}Test senaryoları · REQ-{{ requirement.id }}{% endblock %}
 {% block content %}
-<a class="back" href="{{ url_for('projects.requirements', project_id=project_id, epic_id=epic_id, _anchor='req-' ~ requirement.id) }}">← {{ requirement.epic_name }} / Gereksinimler</a>
+<a class="back" href="{{ url_for('projects.requirements', project_id=project_id, epic_id=epic_id, sprint_id=sprint, _anchor='req-' ~ requirement.id) }}">← {{ requirement.epic_name }} / Gereksinimler</a>
+{% if sprint %}<a class="back" href="{{ url_for('projects.sprints.plan', project_id=project_id, sprint_id=sprint) }}">← Sprint planı</a>{% endif %}
+{% if sprint %}<a class="back" href="{{ url_for('projects.sprints.board', project_id=project_id, sprint_id=sprint) }}">← Live Sprint Board</a>{% endif %}
 <div class="heading"><h1>Test senaryoları</h1>
-{% if not requirement.archived %}<a class="primary" href="{{ url_for('.form', project_id=project_id, epic_id=epic_id, req_id=requirement.id) }}">+ Test senaryosu ekle</a>{% endif %}</div>
-<div class="case-context"><strong>REQ-{{ requirement.id }}</strong> · {{ requirement.name }}<p><b>Kabul kriteri</b> · {{ requirement.acceptance_criteria }}</p></div>
+{% if not completed and not requirement.archived %}<a class="primary" href="{{ url_for('.form', project_id=project_id, epic_id=epic_id, req_id=requirement.id, sprint_id=sprint) }}">+ Test senaryosu ekle</a>{% endif %}</div>
+{{ scope_menu(sprint, sprints) }}
+{% if completed %}<p class="description">Tamamlanan sprint · Salt okunur</p>{% endif %}
+
+<div class="case-context"><span class="pill">{{ status }}</span> <strong>REQ-{{ requirement.id }}</strong> · {{ requirement.name }}<p><b>Kabul kriteri</b> · {{ requirement.acceptance_criteria }}</p></div>
 {% for case in cases %}
 <article class="case-card" id="case-{{ case.id }}">
   <span class="meta">TC-{{ case.id }}</span><div class="heading"><h2>{{ case.name }}</h2>
-  {% if not requirement.archived %}<a href="{{ url_for('.form', project_id=project_id, epic_id=epic_id, req_id=requirement.id, source_id=case.id) }}">Kopyala</a>{% endif %}</div>
+  {% if not completed and not requirement.archived %}<a href="{{ url_for('.form', project_id=project_id, epic_id=epic_id, req_id=requirement.id, source_id=case.id, sprint_id=sprint) }}">Kopyala</a>{% endif %}</div>
   <ol>{% for step in steps.get(case.id, []) %}
     <li><p>{{ step.action }}</p><p><b>Beklenen sonuç</b> · {{ step.expected_result }}</p></li>
   {% endfor %}</ol>
   <div class="actions">
-    <a class="secondary" href="{{ url_for('projects.cases.runs.record', project_id=project_id, epic_id=epic_id, req_id=requirement.id, case_id=case.id) }}">{{ 'Test geçmişi' if requirement.archived else 'Test sonucu gir' }}</a>
-    {% if case.outcome %}<span>Son sonuç · <strong>{{ outcomes[case.outcome] }}</strong></span>{% endif %}
+    <a class="secondary" href="{{ url_for('projects.cases.runs.record', project_id=project_id, epic_id=epic_id, req_id=requirement.id, case_id=case.id, sprint_id=sprint) }}">{{ 'Test geçmişi' if completed or requirement.archived else 'Test sonucu gir' }}</a>
+    <span>Son sonuç · <strong>{{ outcomes[case.outcome] }}</strong></span>
   </div>
 </article>
 {% else %}<div class="empty"><h2>Bu gereksinimde henüz test senaryosu yok</h2></div>{% endfor %}

@@ -302,7 +302,7 @@ def test_manual_run_history_retry_and_sprint_status(run_setup):
     assert "Sonuç seç" in client.get(path).get_data(as_text=True)
     data = dict(submission_id=str(uuid4()), sprint_id="1", result_1="passed", result_2="failed")
     saved = post(path, **data)
-    assert saved.status_code == 303 and saved.location == path + "#run-1"
+    assert saved.status_code == 303 and saved.location == path + "?sprint_id=1#run-1"
     assert post(path, **data).location == saved.location
     page = client.get(path).get_data(as_text=True)
     assert page.count('<article class="case-card"') == 1
@@ -341,3 +341,319 @@ def test_run_rejects_incomplete_results_and_unrelated_sprint(run_setup):
     post(project + "/epics/1/archive")
     assert "Test sonucunu kaydet" not in client.get(path).get_data(as_text=True)
     assert post(path, **data).status_code == 409
+
+
+def test_sprint_navigation_and_recording_stay_in_selected_sprint(run_setup):
+    client, post, project, _, cases = run_setup
+    plan = project + "/sprints/2"
+    query = "?sprint_id=2"
+    path = cases + "/1/runs"
+    assert f'href="{cases}{query}"' in client.get(plan).get_data(as_text=True)
+    page = client.get(cases + query).get_data(as_text=True)
+    for target in (plan, path + query, cases + "/new" + query, cases + "/1/copy" + query):
+        assert f'href="{target}"' in page
+    assert 'value="2" selected' in client.get(path + query).get_data(as_text=True)
+    assert 'value="1" selected' in client.get(path + "?sprint_id=1").get_data(as_text=True)
+    data = dict(submission_id=str(uuid4()), sprint_id="2", result_1="passed", result_2="passed")
+    saved = post(path + query, **data)
+    assert saved.location == path + query + "#run-1"
+    page = client.get(saved.location).get_data(as_text=True)
+    assert 'value="2" selected' in page and f'href="{cases}{query}#case-1"' in page
+    assert "Doğrulandı" in client.get(plan).get_data(as_text=True)
+    assert "Test bekliyor" in client.get(project + "/sprints/1").get_data(as_text=True)
+    assert post(path, **{**data, "sprint_id": "1"}).status_code == 409
+
+
+def test_ambiguous_sprint_requires_explicit_selection(run_setup):
+    client, post, _, _, cases = run_setup
+    path = cases + "/1/runs"
+    assert "Sprint seçin" in client.get(path).get_data(as_text=True)
+    data = dict(submission_id=str(uuid4()), result_1="passed", result_2="passed")
+    assert post(path, **data).status_code == 422
+    assert post(path, sprint_id=["1", "2"], **data).status_code == 422
+    assert "Henüz sonuç kaydedilmedi." in client.get(path).get_data(as_text=True)
+    assert client.get(path + "?sprint_id=1&sprint_id=2").status_code == 400
+
+
+def test_explicit_sprint_and_outside_override_single_active_default(run_setup):
+    client, post, project, _, cases = run_setup
+    path = cases + "/1/runs"
+    assert post(project + "/sprints/2", name="Sprint 2", state="planned",
+                version="1", requirement_id="1").status_code == 303
+    assert 'value="1" selected' in client.get(path).get_data(as_text=True)
+    assert 'value="2" selected' in client.get(path + "?sprint_id=2").get_data(as_text=True)
+    data = dict(submission_id=str(uuid4()), sprint_id="", result_1="passed", result_2="passed")
+    saved = post(path + "?sprint_id=2", **data)
+    assert saved.location == path + "?sprint_id=#run-1"
+    page = client.get(saved.location).get_data(as_text=True)
+    assert 'value="" selected>Sprint dışında' in page
+    assert f'href="{cases}?sprint_id=#case-1"' in page
+    for sprint in ("1", "2"):
+        assert "Test bekliyor" in client.get(project + "/sprints/" + sprint).get_data(as_text=True)
+
+
+def test_removed_membership_never_falls_back_to_another_sprint(run_setup):
+    client, post, project, _, cases = run_setup
+    path = cases + "/1/runs"
+    query = "?sprint_id=2"
+    assert client.get(path + query).status_code == 200
+    assert post(project + "/sprints/2", version="1", state="active", name="Sprint 2").status_code == 303
+    assert client.get(cases + query).status_code == 409
+    assert client.get(path + query).status_code == 409
+    data = dict(submission_id=str(uuid4()), sprint_id="2", result_1="failed", result_2="passed")
+    assert post(path + query, **data).status_code == 409
+    assert post(path, **data).status_code == 422
+    assert "Henüz sonuç kaydedilmedi." in client.get(path).get_data(as_text=True)
+
+
+def test_latest_result_and_history_are_scoped_across_screens(run_setup):
+    client, post, project, requirements, cases = run_setup
+    path = cases + "/1/runs"
+
+    def record(sprint, second_step):
+        response = post(path, sprint_id=sprint, submission_id=str(uuid4()),
+                        result_1="passed", result_2=second_step)
+        assert response.status_code == 303
+
+    def check(sprint, state, outcome, run_ids):
+        query = "" if sprint is None else "?sprint_id=" + sprint
+        if sprint:
+            assert f"<strong>{state}</strong>" in client.get(project + "/sprints/" + sprint).get_data(as_text=True)
+        listing = client.get(requirements + query).get_data(as_text=True)
+        scenarios = client.get(cases + query).get_data(as_text=True)
+        history = client.get(path + query).get_data(as_text=True)
+        for page in (listing, scenarios):
+            assert f'<span class="pill">{state}</span>' in page
+        for page in (scenarios, history):
+            assert f"Son sonuç · <strong>{outcome}</strong>" in page
+        assert history.count('<article class="case-card"') == len(run_ids)
+        for run_id in run_ids:
+            assert f'id="run-{run_id}"' in history
+
+    record("1", "passed")
+    check("2", "Test bekliyor", "Çalıştırılmadı", [])
+    check("", "Test bekliyor", "Çalıştırılmadı", [])
+    record("2", "failed")
+    record("", "not_run")
+    check("1", "Doğrulandı", "Geçti", [1])
+    check("2", "Başarısız", "Kaldı", [2])
+    check("", "Test bekliyor", "Çalıştırılmadı", [3])
+    check(None, "Test bekliyor", "Çalıştırılmadı", [1, 2, 3])
+    record("2", "passed")
+    check("2", "Doğrulandı", "Geçti", [2, 4])
+    check(None, "Doğrulandı", "Geçti", [1, 2, 3, 4])
+    check("", "Test bekliyor", "Çalıştırılmadı", [3])
+
+
+def test_passes_in_different_sprints_do_not_verify_either_sprint(run_setup):
+    client, post, project, requirements, cases = run_setup
+    post(cases + "/new", name="Ek kontrol", action="Kontrol", expected_result="Tamam")
+    post(cases + "/1/runs", sprint_id="1", submission_id=str(uuid4()), result_1="passed", result_2="passed")
+    post(cases + "/2/runs", sprint_id="2", submission_id=str(uuid4()), result_3="passed")
+    assert "Doğrulandı" in client.get(requirements).get_data(as_text=True)
+    for sprint in ("1", "2"):
+        assert "Test bekliyor" in client.get(project + "/sprints/" + sprint).get_data(as_text=True)
+        page = client.get(cases + "?sprint_id=" + sprint).get_data(as_text=True)
+        assert "Test bekliyor" in page and "Doğrulandı" not in page
+        assert page.count("Son sonuç · <strong>Geçti</strong>") == 1
+        assert page.count("Son sonuç · <strong>Çalıştırılmadı</strong>") == 1
+    post(cases + "/2/runs", sprint_id="1", submission_id=str(uuid4()), result_3="passed")
+    assert "Doğrulandı" in client.get(project + "/sprints/1").get_data(as_text=True)
+    assert "Test bekliyor" in client.get(project + "/sprints/2").get_data(as_text=True)
+
+
+def test_requirement_scope_preserves_navigation_search_and_membership(run_setup):
+    client, post, project, requirements, cases = run_setup
+    post(requirements + "/new", name="Ek kayıt", acceptance_criteria="Görünür")
+    query = "?sprint_id=2"
+    assert "Ek kayıt" in client.get(requirements).get_data(as_text=True)
+    listing = client.get(requirements + query).get_data(as_text=True)
+    assert "Ek kayıt" not in listing and f'href="{cases}{query}"' in listing
+    assert f'href="{requirements}{query}#req-1"' in client.get(cases + query).get_data(as_text=True)
+    search = client.get(requirements + query + "&q=Ekle").get_data(as_text=True)
+    assert 'name="sprint_id" value="2"' in search
+    assert f'href="{requirements}{query}">Temizle' in search
+    edit = requirements + "/1/edit" + query
+    assert post(edit, name="Ekle", acceptance_criteria="Görünür").location == requirements + query + "#req-1"
+    other = post("/projects/new", name="Başka proje").location
+    post(other + "/sprints/new", name="Diğer", state="active")
+    assert client.get(requirements + "?sprint_id=3").status_code == 409
+    assert client.get(requirements + "?sprint_id=1&sprint_id=2").status_code == 400
+
+
+def test_board_selects_active_sprint_and_rejects_foreign_scope(run_setup):
+    client, post, project, _, _ = run_setup
+    board = project + "/sprints/board"
+    post(project + "/sprints/new", name="Gelecek", state="planned")
+    assert client.get(board).location == board + "?sprint_id=2"
+    page = client.get(board + "?sprint_id=1").get_data(as_text=True)
+    assert 'value="1" selected' in page and 'data-sprint="1"' in page
+    assert 'value="3"' in page
+    other = post("/projects/new", name="Diğer proje").location
+    post(other + "/sprints/new", name="Diğer sprint", state="active")
+    assert client.get(board + "?sprint_id=4").status_code == 409
+    assert client.get(board + "?sprint_id=1&sprint_id=2").status_code == 400
+    assert client.get(board + "?sprint_id=").status_code == 400
+    assert client.get(project + "/sprints/board?sprint_id=9999").status_code == 409
+
+
+def test_board_handles_missing_sprints_and_empty_plan(app):
+    client = app.test_client()
+    csrf = token(client)
+    project = client.post("/projects/new", data={"form_token": csrf, "name": "Boş proje"}).location
+    board = project + "/sprints/board"
+    page = client.get(board).get_data(as_text=True)
+    assert "Henüz sprint yok" in page and project + "/sprints/new" in page
+    client.post(project + "/sprints/new", data={"form_token": csrf, "name": "Plan", "state": "planned"})
+    assert client.get(board).location == board + "?sprint_id=1"
+    page = client.get(board, follow_redirects=True).get_data(as_text=True)
+    assert "Bu sprinte henüz gereksinim eklenmedi." in page
+    assert 'max="100" value="0"' in page and "0 / 0 gereksinim" in page
+
+
+def test_board_groups_requirements_and_uses_latest_scoped_cases(run_setup):
+    client, post, project, requirements, cases = run_setup
+    for name in ("Başarısız kayıt", "Testi olmayan", "Eksik adım", "Sprint dışında kalan"):
+        post(requirements + "/new", name=name, acceptance_criteria="Kaydedilir.")
+    post(project + "/sprints/1", version="1", name="Sprint 1", state="active",
+         requirement_id=["1", "2", "3", "4"])
+    for req_id in (2, 4):
+        post(requirements + f"/{req_id}/tests/new", name="Deneme", action="Kaydet", expected_result="Tamam")
+    post(cases + "/new", name="Ek kontrol", action="Aç", expected_result="Görünür")
+
+    def record(req, case, sprint, **outcomes):
+        saved = post(requirements + f"/{req}/tests/{case}/runs", sprint_id=sprint,
+                     submission_id=str(uuid4()), **outcomes)
+        assert saved.status_code == 303
+
+    record(1, 1, "1", result_1="passed", result_2="failed")
+    record(1, 1, "1", result_1="passed", result_2="passed")
+    record(1, 4, "1", result_5="passed")
+    record(2, 2, "1", result_3="failed")
+    record(4, 3, "1", result_4="not_run")
+    record(1, 1, "2", result_1="failed", result_2="passed")
+    record(1, 1, "", result_1="not_run", result_2="passed")
+
+    url = project + "/sprints/board?sprint_id="
+    page = client.get(url + "1").get_data(as_text=True)
+    assert 'max="100" value="25"' in page and "1 / 4 gereksinim" in page
+    assert "Sprint dışında kalan" not in page
+    pending, failed, verified = page.split('<section class="board-column ')[1:]
+    assert 'id="req-3"' in pending and 'id="req-4"' in pending
+    assert "Henüz test senaryosu yok" in pending and "Çalıştırılmadı" in pending
+    assert 'id="req-2"' in failed and "Kaldı" in failed
+    assert 'id="req-1"' in verified and verified.count(">Geçti</strong>") == 2
+    assert "Kaldı" not in verified and "Çalıştırılmadı" not in verified
+    other = client.get(url + "2").get_data(as_text=True)
+    assert "0 / 1 gereksinim" in other and "Kaldı" in other
+    assert 'id="req-2"' not in other
+    record(1, 4, "1", result_5="failed")
+    assert "0 / 4 gereksinim" in client.get(url + "1").get_data(as_text=True)
+
+
+def test_board_shortcuts_preserve_sprint_and_read_only_history(run_setup):
+    client, post, project, requirements, cases = run_setup
+    query = "?sprint_id=2"
+    board = project + "/sprints/board" + query
+    path = cases + "/1/runs"
+    post(path, submission_id=str(uuid4()), sprint_id="2", result_1="passed", result_2="passed")
+    for page in (project, project + "/sprints/2", requirements + query, cases + query, path + query):
+        assert f'href="{board}"' in client.get(page).get_data(as_text=True)
+    post(project + "/archive")
+    page = client.get(board).get_data(as_text=True)
+    assert "Arşivde" in page and 'max="100" value="100"' in page
+    for link in (requirements + query + "#req-1", cases + query, path + query):
+        assert f'href="{link}"' in page
+        assert client.get(link).status_code == 200
+    assert "Test sonucunu kaydet" not in client.get(path + query).get_data(as_text=True)
+
+
+def test_completed_sprint_keeps_original_cases_results_and_criteria(run_setup):
+    client, post, project, requirements, cases = run_setup
+    plan = project + "/sprints/1"
+    board = project + "/sprints/board?sprint_id=1"
+    query = "?sprint_id=1"
+    path = cases + "/1/runs"
+    for outcome in ("failed", "passed"):
+        assert post(path, sprint_id="1", submission_id=str(uuid4()), result_1="passed",
+                    result_2=outcome).status_code == 303
+    assert post(plan, version="1", name="Sprint 1", state="completed", requirement_id="1").status_code == 303
+    assert post(requirements + "/1/edit?sprint_id=2", name="Farklı ad",
+                acceptance_criteria="Yeni kriter").status_code == 303
+    assert post(cases + "/1/copy?sprint_id=2", name="Yeni senaryo", action="Ek işlem",
+                expected_result="Başarı").status_code == 303
+    for scope in ("2", ""):
+        assert post(path, sprint_id=scope, submission_id=str(uuid4()), result_1="failed",
+                    result_2="passed").status_code == 303
+
+    assert "Başarısız" in client.get(project + "/sprints/2").get_data(as_text=True)
+    assert "Yeni senaryo" in client.get(cases + "?sprint_id=2").get_data(as_text=True)
+    for url in (plan, board, requirements + query, cases + query):
+        page = client.get(url).get_data(as_text=True)
+        assert "Doğrulandı" in page and "Ekle" in page
+        assert "Farklı ad" not in page and "Yeni senaryo" not in page
+    assert "1 / 1 gereksinim" in client.get(board).get_data(as_text=True)
+    assert 'value="100"' in client.get(board).get_data(as_text=True)
+    assert "Listede görünür." in client.get(requirements + query + "&q=Ekle").get_data(as_text=True)
+    assert "Listede görünür." in client.get(cases + query).get_data(as_text=True)
+    history = client.get(path + query).get_data(as_text=True)
+    assert history.count('<article class="case-card"') == 2
+    assert 'id="run-1"' in history and 'id="run-2"' in history
+    assert "Son sonuç · <strong>Geçti</strong>" in history
+    assert client.get(cases + "/2/runs" + query).status_code == 409
+
+
+def test_completed_sprint_rejects_stale_forms_and_direct_writes(run_setup):
+    client, post, project, requirements, cases = run_setup
+    plan = project + "/sprints/1"
+    query = "?sprint_id=1"
+    path = cases + "/1/runs"
+    assert "Test sonucunu kaydet" in client.get(path + query).get_data(as_text=True)
+    assert post(plan, version="1", name="Sprint 1", state="completed", requirement_id="1").status_code == 303
+    assert "Değişiklikleri kaydet" not in client.get(plan).get_data(as_text=True)
+    assert "Test senaryosu ekle" not in client.get(cases + query).get_data(as_text=True)
+    assert "Test sonucunu kaydet" not in client.get(path + query).get_data(as_text=True)
+    assert '<option value="1"' not in client.get(path).get_data(as_text=True)
+    assert '<option value="2" selected' in client.get(path).get_data(as_text=True)
+    for state in ("active", "completed"):
+        assert post(plan, version="2", name="Farklı", state=state).status_code == 409
+    for url in (path, path + query, path + "?sprint_id=2"):
+        assert post(url, sprint_id="1", submission_id=str(uuid4()),
+                    result_1="passed", result_2="passed").status_code == 409
+    for action in ("/new", "/1/copy"):
+        assert post(cases + action + query, name="Yeni", action="Yap", expected_result="Tamam").status_code == 409
+    assert post(requirements + "/1/edit" + query, name="Başka", acceptance_criteria="Yeni").status_code == 409
+    assert "Henüz sonuç kaydedilmedi." in client.get(path).get_data(as_text=True)
+    assert "Test bekliyor" in client.get(plan).get_data(as_text=True)
+
+
+def test_completed_sprint_keeps_failed_unrun_and_empty_requirements(run_setup):
+    client, post, project, requirements, cases = run_setup
+    for name in ("Senaryosuz", "Çalıştırılmamış"):
+        post(requirements + "/new", name=name, acceptance_criteria="Görünür")
+    post(requirements + "/3/tests/new", name="Kontrol", action="Aç", expected_result="Tamam")
+    post(cases + "/1/runs", sprint_id="1", submission_id=str(uuid4()), result_1="failed", result_2="passed")
+    plan = project + "/sprints/1"
+    assert post(plan, version="1", name="Bitti", state="completed", requirement_id=["1", "2", "3"]).status_code == 303
+    post(requirements + "/2/tests/new", name="Sonradan eklenen", action="Yap", expected_result="Tamam")
+    post(cases + "/1/runs", sprint_id="2", submission_id=str(uuid4()), result_1="passed", result_2="passed")
+    page = client.get(plan).get_data(as_text=True)
+    assert page.count("Test bekliyor") == 2 and page.count("Başarısız") == 1
+    board = client.get(project + "/sprints/board?sprint_id=1").get_data(as_text=True)
+    assert "0 / 3 gereksinim" in board and "Sonradan eklenen" not in board
+    assert "Henüz test senaryosu yok" in board and "Çalıştırılmadı" in board and "Kaldı" in board
+
+
+def test_init_db_backfills_legacy_sprint_only_once(app, run_setup):
+    client, post, project, _, cases = run_setup
+    post(cases + "/1/runs", sprint_id="1", submission_id=str(uuid4()), result_1="passed", result_2="passed")
+    # Simulate a sprint completed before snapshot support in the isolated test schema.
+    with psycopg.connect(app.config["DATABASE_URL"]) as conn:
+        conn.execute("UPDATE sprints SET state = 'completed' WHERE id = 1")
+    runner = app.test_cli_runner()
+    assert runner.invoke(args=["init-db"]).exit_code == 0
+    post(cases + "/new", name="Sonraki", action="Aç", expected_result="Tamam")
+    assert runner.invoke(args=["init-db"]).exit_code == 0
+    assert "Doğrulandı" in client.get(project + "/sprints/1").get_data(as_text=True)
+    assert "Sonraki" not in client.get(cases + "?sprint_id=1").get_data(as_text=True)
+    assert "Sonraki" in client.get(cases).get_data(as_text=True)
