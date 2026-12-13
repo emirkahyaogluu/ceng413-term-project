@@ -3,7 +3,8 @@
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from tracker.db import connect, project_row
-from tracker.results import OUTCOMES, REQUIREMENT_STATES, requirement_results, requirement_states, snapshot_sprint
+from tracker.results import (OUTCOMES, REQUIREMENT_STATES, percentage, requirement_results,
+                             requirement_states, snapshot_sprint)
 
 bp = Blueprint("sprints", __name__, url_prefix="/<int:project_id>/sprints")
 STATES = {"planned": "Planlandı", "active": "Aktif", "completed": "Tamamlandı"}
@@ -75,7 +76,7 @@ def board(project_id):
         columns[result["outcome"]].append({**requirement, "cases": result["cases"]})
     total = len(requirements)
     verified = len(columns["passed"])
-    progress = 100 * verified // total if total else 0
+    progress = percentage(verified, total)
     return render_template("board.html", project=project, sprints=sprints, sprint=sprint, states=STATES,
                            columns=columns, labels=REQUIREMENT_STATES, outcomes=OUTCOMES,
                            total=total, verified=verified, progress=progress)

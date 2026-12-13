@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ project.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">{% endblock %}
+
+{% macro metric(label, value, detail, icon) %}
+<article class="metric">
+  <div>{{ label }}<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ icon }}"/></svg></div>
+  <strong>{{ value }}</strong>
+  <p>{{ detail }}</p>
+</article>
+{% endmacro %}
+
+{% macro issue_list(items, title, kind) %}
+{% if items %}
+<details class="issues {{ kind }}" open>
+  <summary>{{ title }} <b>{{ items|length }}</b></summary>
+  {% for item in items %}
+    <a href="{{ url_for('projects.cases.index', project_id=project.id, epic_id=item.epic_id, req_id=item.id, sprint_id=scope) }}">
+      <small>REQ-{{ item.id }}</small> {{ item.name }} <span aria-hidden="true">↗</span>
+    </a>
+  {% endfor %}
+</details>
+{% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="heading">
+  <h1>Dashboard</h1>
+  <div class="tools">
+    <details class="scope">
+      <summary class="secondary">{{ (selected.name ~ ' · #' ~ selected.id) if selected else 'Sprint dışında' if scope == '' else 'Proje geneli' }} <span aria-hidden="true">⌄</span></summary>
+      <nav aria-label="İstatistik kapsamı">
+        <a href="{{ url_for('.index', project_id=project.id) }}">Proje geneli</a>
+        <a href="{{ url_for('.index', project_id=project.id, sprint_id='') }}">Sprint dışında</a>
+        {% for item in sprints|reverse %}<a href="{{ url_for('.index', project_id=project.id, sprint_id=item.id) }}">{{ item.name }} · #{{ item.id }}</a>{% endfor %}
+      </nav>
+    </details>
+    {% if sprints %}<a class="primary" href="{{ url_for('projects.sprints.board', project_id=project.id, sprint_id=selected.id if selected else none) }}">Live Sprint Board ↗</a>{% endif %}
+  </div>
+</div>
+<p class="scope-note">
+  {% if project.archived %}Arşivdeki proje · {% endif %}
+  {% if selected %}{{ states[selected.state] }} · {{ 'Sprint kapanışında kaydedilen sonuçlar' if selected.state == 'completed' else 'Bu sprintteki son senaryo sonuçları' }}
+  {% elif scope == '' %}Yalnızca sprint dışında kaydedilen sonuçlar
+  {% else %}Tüm sprintler ve sprint dışı kayıtlar · Her senaryonun son sonucu{% endif %}
+</p>
+
+<section class="metrics" aria-label="Temel göstergeler">
+  {{ metric("Doğrulama oranı", "%" ~ stats.progress, stats.requirements.passed ~ " / " ~ stats.total ~ " gereksinim", "M9 12l2 2 5-5 M21 12a9 9 0 1 1-9-9h2") }}
+  {{ metric("Test kapsamı", ("%" ~ stats.coverage) if stats.total else "—", stats.covered ~ " gereksinimde senaryo var", "M5 5h14v16H5z M9 3h6v4H9z M8 11h8 M8 15h5") }}
+  {{ metric("Sonuçlanan testler", stats.executed ~ " / " ~ stats.case_count, stats.cases.not_run ~ " senaryo bekliyor", "M12 3a9 9 0 1 0 9 9H12V3z M16 3v5h5a8 8 0 0 0-5-5z") }}
+  {{ metric("Test başarı oranı", ("%" ~ stats.success) if stats.executed else "—", stats.cases.passed ~ " geçti · " ~ stats.cases.failed ~ " kaldı", "M3 19h18 M5 14l5-5 4 4 6-8 M15 5h5v5") }}
+</section>
+
+<div class="panels">
+  <section class="panel">
+    <h2>{{ icon('layers') }} Gereksinim dağılımı</h2>
+    {% set first = 100 * stats.requirements.passed / stats.total if stats.total else 0 %}
+    {% set second = 100 * (stats.requirements.passed + stats.requirements.failed) / stats.total if stats.total else 0 %}
+    <div class="breakdown">
+      <div class="ring" {% if stats.total %}style="--first:{{ first }}%; --second:{{ second }}%"{% endif %} aria-hidden="true">
+        <div><strong>{{ stats.total }}</strong><small>Gereksinim</small></div>
+      </div>
+      <dl aria-label="Gereksinim sayıları">
+        {% for key, label in labels.items() %}
+        <div class="{{ key }}"><dt>{{ label }}</dt><dd>{{ stats.requirements[key] }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+    <h3>Test senaryoları</h3>
+    <div class="stack" aria-hidden="true">
+      {% for key in outcomes if stats.cases[key] %}<i class="{{ key }}" style="flex:{{ stats.cases[key] }}"></i>{% endfor %}
+    </div>
+    <ul class="legend">{% for key, label in outcomes.items() %}<li class="{{ key }}">{{ label }} <b>{{ stats.cases[key] }}</b></li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    <h2>{{ icon('dashboard') }} Test çalıştırmaları</h2>
+    {% if days %}
+    <p>Son kayda kadar 7 gün · {{ days[0].date.strftime('%d.%m.%Y') }} – {{ days[-1].date.strftime('%d.%m.%Y') }}</p>
+    {% set peak = days|map(attribute='runs')|max %}
+    <div class="histogram" role="list" aria-label="Günlük çalıştırma sayıları">
+      {% for day in days %}
+      <div role="listitem" aria-label="{{ day.date.strftime('%d.%m.%Y') }} · {{ day.runs }} çalıştırma">
+        <b>{{ day.runs }}</b><i style="height:{{ day.runs * 100 / peak }}%"></i>
+        <small>{{ day.date.strftime('%d.%m') }}</small>
+      </div>
+      {% endfor %}
+    </div>
+    <p><b>{{ days|sum(attribute='runs') }} çalıştırma</b> · Tekrarlar dahil, Türkiye saati</p>
+    {% else %}<p class="blank">Bu kapsamda henüz test çalıştırması kaydedilmedi.</p>{% endif %}
+  </section>
+</div>
+<div class="panels lower">
+  <section class="panel">
+    <h2>{{ icon('sprint') }} Sprint ilerlemesi</h2>
+    <p>Tüm sprintler · Doğrulanan / toplam gereksinim</p>
+    {% for item in sprints|reverse %}
+    <div class="sprint-row"{% if item == selected %} aria-current="true"{% endif %}>
+      <div><a href="{{ url_for('.index', project_id=project.id, sprint_id=item.id) }}">{{ item.name }} · #{{ item.id }}</a><span class="pill {{ item.state }}">{{ states[item.state] }}</span></div>
+      <div><small>{{ item.verified }} / {{ item.total }}</small>
+        <progress max="100" value="{{ item.progress }}" aria-label="{{ item.name }} doğrulama yüzdesi"></progress>
+        <b>%{{ item.progress }}</b>
+        <a href="{{ url_for('projects.sprints.board', project_id=project.id, sprint_id=item.id) }}" aria-label="{{ item.name }} panosunu aç">Pano ↗</a>
+      </div>
+    </div>
+    {% else %}<p class="blank">Henüz sprint yok.</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <h2>{{ icon('clipboard') }} İncelenecek gereksinimler</h2>
+    {{ issue_list(failed, "Başarısız", "failed") }}
+    {{ issue_list(gaps, "Senaryosu yok", "not_run") }}
+    {% if not failed and not gaps %}
+      <p class="blank">{{ 'Başarısız veya senaryosuz gereksinim yok.' if stats.total else 'Bu kapsamda henüz gereksinim yok.' }}</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

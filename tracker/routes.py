@@ -45,8 +45,14 @@ def ready():
                 # LIMIT 0 checks relation names and read permissions without scanning data.
                 cursor.execute("""
                     SELECT 1 WHERE NOT EXISTS (
-                        SELECT 1 FROM projects, epics, requirements, test_cases, test_steps,
-                                      sprints, sprint_requirements, sprint_snapshots, test_runs, step_results
+                        SELECT test_cases.version, test_cases.archived, test_steps.case_version,
+                               test_runs.case_version, test_runs.case_name,
+                               app_users.username, app_users.password_hash, app_users.role,
+                               auth_sessions.token_hash, auth_sessions.user_id, auth_sessions.expires_at,
+                               login_attempts.bucket, login_attempts.attempts, login_attempts.expires_at
+                        FROM projects, epics, requirements, test_cases, test_steps,
+                                      sprints, sprint_requirements, sprint_snapshots, test_runs, step_results,
+                                      app_users, auth_sessions, login_attempts
                         LIMIT 0
                     )
                 """)

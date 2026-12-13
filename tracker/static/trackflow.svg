@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>TrackFlow</title>
+  <defs>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#817bff"/>
+      <stop offset="1" stop-color="#5047df"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#violet)"/>
+  <path fill="#fff" d="M13 14h43l-5 10H35L22 51H11l13-27H8z"/>
+  <path fill="#c9d5ff" d="M37 30h15l-5 10h-5l-5 11H27z"/>
+</svg>

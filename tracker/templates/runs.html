@@ -6,11 +6,13 @@
 {% if history_scope %}<a class="back" href="{{ url_for('projects.sprints.board', project_id=project_id, sprint_id=history_scope) }}">← Live Sprint Board</a>{% endif %}
 <div class="form-wrap">
   <h1>TC-{{ case_id }} · Test sonucu</h1>
-  <p class="description">{{ case.name }}</p>
+  <p class="description">{{ case.name }} · Sürüm {{ case.version }}</p>
+  {% if case.case_archived and not completed %}<p class="description">Arşivdeki senaryo · Salt okunur</p>{% endif %}
   {% if completed %}<p class="description">Tamamlanan sprint · Salt okunur</p>{% endif %}
   {% if not completed and not case.archived %}
   <form method="post" class="editor">
     <input type="hidden" name="form_token" value="{{ form_token }}">
+    <input type="hidden" name="case_version" value="{{ case.version }}">
     <input type="hidden" name="submission_id" value="{{ submission_id }}">
     {% if errors %}<ul class="error" role="alert">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
     <label for="run-sprint">Yeni sonucun kaydedileceği sprint</label>
@@ -37,8 +39,9 @@
     {% for id, rows in runs.items() %}{% set run = rows[0] %}
     <article class="case-card" id="run-{{ id }}">
       <div class="heading"><h3>{% if run.sprint_id %}{{ run.sprint_name }} · #{{ run.sprint_id }}{% else %}Sprint dışında{% endif %}</h3><strong>{{ outcomes[run.outcome] }}</strong></div>
+      <p>{{ run.case_name }} · Sürüm {{ run.case_version }}</p>
       <p class="meta">{{ run.recorded_at.strftime('%d.%m.%Y %H:%M') }} (TSİ)</p>
-      <ol>{% for row in rows %}<li>{{ row.action }} · <strong>{{ outcomes[row.step_outcome] }}</strong></li>{% endfor %}</ol>
+      <ol>{% for row in rows %}<li>{{ row.action }} · <strong>{{ outcomes[row.step_outcome] }}</strong><p class="description">Beklenen sonuç · {{ row.expected_result }}</p></li>{% endfor %}</ol>
     </article>
     {% else %}<p class="description">Henüz sonuç kaydedilmedi.</p>{% endfor %}
   </section>

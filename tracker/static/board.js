@@ -33,7 +33,7 @@ refresh.addEventListener("click", event => {
   event.preventDefault();
   updateBoard(true);
 });
-setInterval(() => updateBoard(), 30000);
+setInterval(() => updateBoard(), 5000);
 document.addEventListener("visibilitychange", () => updateBoard());
 window.addEventListener("pageshow", event => {
   if (event.persisted) updateBoard();

@@ -3,36 +3,47 @@
 {% block content %}
 <a class="back" href="{{ url_for('.index', view='archived') if project.archived else url_for('.index') }}">← Projeler</a>
 <div class="heading"><h1>{{ project.name }}</h1>
-{% if project.archived %}<span class="pill">Arşivde</span>{% else %}<a class="secondary" href="{{ url_for('.project_form', project_id=project.id) }}">Projeyi düzenle</a>{% endif %}</div>
+<div class="row-links"><a class="primary" href="{{ url_for('projects.dashboard.index', project_id=project.id) }}">Dashboard →</a>
+{% if project.archived %}<span class="pill">Arşivde</span>{% elif g.user.role == 'admin' %}<a class="secondary" href="{{ url_for('.project_form', project_id=project.id) }}">Projeyi düzenle</a>{% endif %}</div></div>
 {% if project.description %}<p class="description">{{ project.description }}</p>{% endif %}
-<section class="section"><div class="heading"><h2>Epic’ler</h2>
+<section class="section" id="epics"><div class="heading"><h2>{{ icon('layers') }} Epic’ler</h2>
 {% if not project.archived %}<a class="primary" href="{{ url_for('.epic_form', project_id=project.id) }}">+ Epic ekle</a>{% endif %}</div>
 <nav class="tabs" aria-label="Epic durumu"><a {% if not archived %}aria-current="page"{% endif %} href="{{ url_for('.detail', project_id=project.id) }}">Aktif</a><a {% if archived %}aria-current="page"{% endif %} href="{{ url_for('.detail', project_id=project.id, view='archived') }}">Arşiv</a></nav>
-{% if epics %}<ul class="rows">{% for epic in epics %}
-<li><div><span class="pill {{ epic.priority }}">{{ priorities[epic.priority] }} öncelik</span><h3>{{ epic.name }}</h3>
-{% if epic.description %}<p>{{ epic.description }}</p>{% endif %}</div>
-<div class="row-links"><a href="{{ url_for('.requirements', project_id=project.id, epic_id=epic.id) }}" aria-label="{{ epic.name }} gereksinimleri">Gereksinimler</a>
-{% if not project.archived and not epic.archived %}<a href="{{ url_for('.epic_form', project_id=project.id, epic_id=epic.id) }}" aria-label="{{ epic.name }} epic’ini düzenle">Düzenle</a>{% endif %}</div></li>
-{% endfor %}</ul>{% else %}<div class="empty"><h3>{{ 'Arşivde epic yok' if archived else 'Bu projede aktif epic yok' }}</h3></div>{% endif %}
+{% if epics %}
+<table class="data-table" aria-label="Epic’ler">
+  <thead><tr><th>Epic adı</th><th>Öncelik</th><th>İşlemler</th></tr></thead>
+  <tbody>{% for epic in epics %}
+    <tr>
+      <th scope="row">{{ epic.name }}{% if epic.description %}<p>{{ epic.description }}</p>{% endif %}</th>
+      <td><span class="pill {{ epic.priority }}">{{ priorities[epic.priority] }} öncelik</span></td>
+      <td><div class="row-links"><a href="{{ url_for('.requirements', project_id=project.id, epic_id=epic.id) }}" aria-label="{{ epic.name }} gereksinimleri">Gereksinimler</a>
+        {% if not project.archived and not epic.archived %}<a href="{{ url_for('.epic_form', project_id=project.id, epic_id=epic.id) }}" aria-label="{{ epic.name }} epic’ini düzenle">Düzenle</a>{% endif %}
+      </div></td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<div class="empty"><h3>{{ 'Arşivde epic yok' if archived else 'Bu projede aktif epic yok' }}</h3></div>{% endif %}
 </section>
 <section class="section" aria-labelledby="sprint-heading">
   <div class="heading">
-    <h2 id="sprint-heading">Sprintler</h2>
+    <h2 id="sprint-heading">{{ icon('sprint') }} Sprintler</h2>
     <div class="row-links">
       <a class="secondary" href="{{ url_for('projects.sprints.board', project_id=project.id) }}">Live Sprint Board</a>
       {% if not project.archived %}<a class="primary" href="{{ url_for('projects.sprints.plan', project_id=project.id) }}">+ Sprint ekle</a>{% endif %}
     </div>
   </div>
   {% if sprints %}
-  <ul class="rows">{% for sprint in sprints %}
-    <li id="sprint-{{ sprint.id }}">
-      <div><a class="item" href="{{ url_for('projects.sprints.plan', project_id=project.id, sprint_id=sprint.id) }}">{{ sprint.name }}</a>
-      <p>{{ sprint.requirement_count }} gereksinim</p></div>
-      <div class="row-links"><span class="pill">{{ sprint_states[sprint.state] }}</span>
-        <a href="{{ url_for('projects.sprints.board', project_id=project.id, sprint_id=sprint.id) }}" aria-label="{{ sprint.name }} panosunu aç">Panoyu aç →</a>
-      </div>
-    </li>
-  {% endfor %}</ul>
+  <table class="data-table" aria-labelledby="sprint-heading">
+    <thead><tr><th>Sprint adı</th><th>Durum</th><th>İşlemler</th></tr></thead>
+    <tbody>{% for sprint in sprints %}
+      <tr id="sprint-{{ sprint.id }}">
+        <th scope="row"><a class="item" href="{{ url_for('projects.sprints.plan', project_id=project.id, sprint_id=sprint.id) }}">{{ sprint.name }}</a>
+          <p>{{ sprint.requirement_count }} gereksinim</p></th>
+        <td><span class="pill {{ sprint.state }}">{{ sprint_states[sprint.state] }}</span></td>
+        <td><a href="{{ url_for('projects.sprints.board', project_id=project.id, sprint_id=sprint.id) }}" aria-label="{{ sprint.name }} panosunu aç">Panoyu aç →</a></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
   {% else %}<p class="description">Henüz sprint yok.</p>{% endif %}
 </section>
 {% endblock %}

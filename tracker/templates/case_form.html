@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set heading = 'Test senaryosunu kopyala' if copying else 'Yeni test senaryosu' %}
+{% set heading = 'Test senaryosunu düzenle' if editing else 'Test senaryosunu kopyala' if copying else 'Yeni test senaryosu' %}
 {% set back = url_for('.index', project_id=project_id, epic_id=epic_id, req_id=requirement.id, sprint_id=sprint) %}
 {% block title %}{{ heading }} · REQ-{{ requirement.id }}{% endblock %}
 {% block content %}
@@ -7,6 +7,10 @@
 <div class="form-wrap"><h1>{{ heading }}</h1><div class="case-context"><strong>REQ-{{ requirement.id }}</strong> · {{ requirement.name }}<p><b>Kabul kriteri</b> · {{ requirement.acceptance_criteria }}</p></div>
 <form method="post" class="editor" id="case-form">
 <input type="hidden" name="form_token" value="{{ form_token }}">
+{% if editing %}
+<input type="hidden" name="version" value="{{ version }}">
+<p class="description">TC-{{ case_id }} · Sürüm {{ version }}. Adı veya adımları değiştirirseniz yeni sürüm için tekrar test gerekir. Önceki sonuçlar geçmişte saklanır.</p>
+{% endif %}
 {% if errors %}<ul class="error" role="alert">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
 <label for="case-name">Senaryo adı</label><input id="case-name" name="name" value="{{ name }}" maxlength="120" required>
 <div id="steps">
@@ -18,6 +22,18 @@
 </fieldset>
 {% endfor %}</div>
 <button id="add-step" class="secondary" type="button" hidden>+ Adım ekle</button>
-<div class="actions"><button class="primary" type="submit">Test senaryosunu kaydet</button><a href="{{ back }}">Vazgeç</a></div>
-</form></div><script defer src="{{ url_for('static', filename='case_steps.js') }}"></script>
+<div class="actions"><button class="primary" type="submit">{{ 'Değişiklikleri kaydet' if editing else 'Test senaryosunu kaydet' }}</button><a href="{{ back }}">Vazgeç</a></div>
+</form>
+{% if editing and g.user.role == 'admin' %}
+<details>
+  <summary>Senaryoyu arşivle</summary>
+  <p>Senaryo güncel hesaplamalardan çıkarılır. Geçmiş kayıtlar ve tamamlanan sprintler korunur. Arşivleme geri alınamaz.</p>
+  <form method="post" action="{{ url_for('.archive', project_id=project_id, epic_id=epic_id, req_id=requirement.id, case_id=case_id, sprint_id=sprint) }}">
+    <input type="hidden" name="form_token" value="{{ form_token }}">
+    <input type="hidden" name="version" value="{{ version }}">
+    <button class="secondary error" type="submit">Arşivlemeyi onayla</button>
+  </form>
+</details>
+{% endif %}
+</div><script defer src="{{ url_for('static', filename='case_steps.js') }}"></script>
 {% endblock %}

@@ -37,7 +37,7 @@ def project_row(conn, project_id, *, for_write=False):
 @click.command("init-db")
 @with_appcontext
 def init_db():
-    """Create missing tracker tables without changing existing records."""
+    """Initialize or upgrade the tracker schema while preserving test history."""
     schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
     try:
         with connect() as conn:
@@ -52,4 +52,4 @@ def init_db():
                 snapshot_sprint(conn, row["id"])
     except (psycopg.Error, ServiceUnavailable):
         raise click.ClickException("Veritabanı hazırlanamadı. DATABASE_URL ve veritabanı bağlantısını kontrol edin.") from None
-    click.echo("Tracker tabloları hazır.")
+    click.echo("TrackFlow tabloları hazır.")
