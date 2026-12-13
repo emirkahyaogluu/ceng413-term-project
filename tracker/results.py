@@ -19,40 +19,48 @@ def scope_params(sprint_id):
     return sprint_id is None, int(sprint_id) if sprint_id else None
 
 
-def latest_cases(conn, requirement_ids, *, sprint_id=None):
-    return conn.execute(
-        """SELECT c.id, c.name, c.requirement_id, COALESCE(latest.outcome, 'not_run') AS outcome
-           FROM test_cases c
+def percentage(part, total):
+    return 100 * part // total if total else 0
+
+
+def results_by_scope(conn, groups):
+    """Batch {scope: requirement IDs} for one page without querying each sprint separately."""
+    results = {scope: {} for scope in groups}
+    pairs = [(scope, req_id) for scope, ids in groups.items() for req_id in ids]
+    if not pairs:
+        return results
+    # Ordinality maps each returned row to its input pair, including the two
+    # distinct NULL scopes (all runs and only out-of-sprint runs).
+    params = [scope_params(scope) for scope, _ in pairs]
+    rows = conn.execute(
+        """SELECT w.pos, snap.cases, c.id, c.name, c.version, COALESCE(latest.outcome, 'not_run') AS outcome
+           FROM unnest(%s::int[], %s::int[], %s::boolean[]) WITH ORDINALITY
+                AS w(requirement_id, sprint_id, all_runs, pos)
+           LEFT JOIN sprint_snapshots snap USING (sprint_id, requirement_id)
+           LEFT JOIN test_cases c ON c.requirement_id = w.requirement_id AND NOT c.archived AND snap.sprint_id IS NULL
            LEFT JOIN LATERAL (
                SELECT r.outcome FROM test_runs r
-               WHERE r.case_id = c.id AND (%s OR r.sprint_id IS NOT DISTINCT FROM %s::int)
+               WHERE r.case_id = c.id AND r.case_version = c.version
+                 AND (w.all_runs OR r.sprint_id IS NOT DISTINCT FROM w.sprint_id)
                ORDER BY r.id DESC LIMIT 1
            ) latest ON true
-           WHERE c.requirement_id = ANY(%s::int[]) ORDER BY c.id""",
-        (*scope_params(sprint_id), requirement_ids),
-    ).fetchall()
+           ORDER BY w.pos, c.id""",
+        ([req_id for _, req_id in pairs], [sprint for _, sprint in params], [all_runs for all_runs, _ in params]),
+    )
+    for row in rows:
+        scope, req_id = pairs[row["pos"] - 1]
+        cases = results[scope].setdefault(req_id, {"cases": row["cases"] or []})["cases"]
+        if row["id"] is not None:
+            cases.append({"id": row["id"], "name": row["name"], "version": row["version"],
+                          "requirement_id": req_id, "outcome": row["outcome"]})
+    for group in results.values():
+        for result in group.values():
+            result["outcome"] = combined_outcome([case["outcome"] for case in result["cases"]])
+    return results
 
 
 def requirement_results(conn, requirement_ids, *, sprint_id=None):
-    """Group the latest cases once, including requirements without tests."""
-    by_requirement = {req_id: [] for req_id in requirement_ids}
-    frozen = {}
-    if sprint_id and requirement_ids:
-        rows = conn.execute(
-            """SELECT requirement_id, cases FROM sprint_snapshots
-               WHERE sprint_id = %s AND requirement_id = ANY(%s::int[])""",
-            (int(sprint_id), requirement_ids),
-        )
-        frozen = {row["requirement_id"]: row["cases"] for row in rows}
-        by_requirement.update(frozen)
-    current = [req_id for req_id in requirement_ids if req_id not in frozen]
-    if current:
-        for row in latest_cases(conn, current, sprint_id=sprint_id):
-            by_requirement[row["requirement_id"]].append(row)
-    return {
-        req_id: {"cases": cases, "outcome": combined_outcome([case["outcome"] for case in cases])}
-        for req_id, cases in by_requirement.items()
-    }
+    return results_by_scope(conn, {sprint_id: requirement_ids})[sprint_id]
 
 
 def requirement_states(conn, requirement_ids, *, sprint_id=None):

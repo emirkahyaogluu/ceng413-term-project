@@ -1,34 +1,24 @@
 """Project and epic screens, including the forms that write to PostgreSQL."""
 
-from hmac import compare_digest
-from secrets import token_urlsafe
-
 import psycopg
-from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import ServiceUnavailable
 
+from tracker.auth import require_user
 from tracker.db import connect, project_row
-from tracker.cases import bp as cases_bp
+from tracker.cases import bp as cases_bp, renew_requirement_cases
+from tracker.dashboard import bp as dashboard_bp
 from tracker.sprints import STATES, available_sprints, bp as sprints_bp, is_completed, sprint_context
 from tracker.results import requirement_states
 
 bp = Blueprint("projects", __name__, url_prefix="/projects")
 bp.register_blueprint(cases_bp)
+bp.register_blueprint(dashboard_bp)
 bp.register_blueprint(sprints_bp)
 PRIORITIES = {"high": "Yüksek", "medium": "Orta", "low": "Düşük"}
 
 
-@bp.before_request
-def check_form_token():
-    if not current_app.secret_key:
-        raise ServiceUnavailable("Formları kullanmak için SECRET_KEY tanımlanmalı.")
-    if request.method == "POST":
-        expected = session.get("form_token")
-        submitted = request.form.get("form_token", "")
-        if not expected or not compare_digest(expected.encode(), submitted.encode()):
-            abort(400, "Formun süresi dolmuş. Sayfayı yenileyip tekrar dene.")
-    elif "form_token" not in session:
-        session["form_token"] = token_urlsafe(32)
+bp.before_request(require_user)
 
 
 @bp.context_processor
@@ -71,8 +61,9 @@ def index():
     archived = request.args.get("view") == "archived"
     with connect() as conn:
         projects = conn.execute(
-            """SELECT p.*, count(e.id) AS epic_count
-               FROM projects p LEFT JOIN epics e ON e.project_id = p.id AND NOT e.archived
+            """SELECT p.*, (SELECT count(*) FROM epics e WHERE e.project_id = p.id AND NOT e.archived) AS epic_count,
+                      count(s.id) AS sprint_count, count(s.id) FILTER (WHERE s.state = 'completed') AS finished
+               FROM projects p LEFT JOIN sprints s ON s.project_id = p.id
                WHERE p.archived = %s GROUP BY p.id ORDER BY p.id DESC""", (archived,)
         ).fetchall()
     return render_template("projects.html", projects=projects, archived=archived)
@@ -222,8 +213,9 @@ def requirement_form(project_id, epic_id, req_id=None):
             if data is None:
                 abort(404)
         if request.method == "POST":
+            original = data
             name = request.form.get("name", "").strip()
-            criteria = request.form.get("acceptance_criteria", "").strip()
+            criteria = request.form.get("acceptance_criteria", "").strip().replace("\r\n", "\n")
             data = {"name": name, "acceptance_criteria": criteria}
             if not 1 <= len(name) <= 120 or "\x00" in name:
                 errors["name"] = "1 ile 120 karakter arasında bir gereksinim gir."
@@ -235,11 +227,12 @@ def requirement_form(project_id, epic_id, req_id=None):
                         "INSERT INTO requirements (epic_id, name, acceptance_criteria) VALUES (%s, %s, %s) RETURNING id",
                         (epic_id, name, criteria),
                     ).fetchone()["id"]
-                else:
+                elif name != original["name"] or criteria != original["acceptance_criteria"].replace("\r\n", "\n"):
                     conn.execute(
                         "UPDATE requirements SET name = %s, acceptance_criteria = %s WHERE id = %s AND epic_id = %s",
                         (name, criteria, req_id, epic_id),
                     )
+                    renew_requirement_cases(conn, req_id)
                 return redirect(url_for(".requirements", project_id=project_id, epic_id=epic_id,
                                         sprint_id=sprint, _anchor=f"req-{req_id}"), code=303)
     return render_template("requirement_form.html", project=project, epic=epic, data=data,

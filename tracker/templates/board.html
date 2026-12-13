@@ -26,9 +26,10 @@
 </section>
 {% else %}
 <div class="board-tools">
-  <a href="{{ url_for('.plan', project_id=project.id, sprint_id=sprint.id) }}">Sprint planı ↗</a>
+  <div class="row-links"><a href="{{ url_for('.plan', project_id=project.id, sprint_id=sprint.id) }}">Sprint planı ↗</a>
+    <a href="{{ url_for('projects.dashboard.index', project_id=project.id, sprint_id=sprint.id) }}">Dashboard ↗</a></div>
   <div class="row-links">
-    <label hidden id="auto-label"><input id="board-auto" type="checkbox" checked> 30 sn’de bir yenile</label>
+    <label hidden id="auto-label"><input id="board-auto" type="checkbox" checked> 5 sn’de bir yenile</label>
     <a id="board-refresh" href="{{ url_for('.board', project_id=project.id, sprint_id=sprint.id) }}">↻ Yenile</a>
   </div>
 </div>

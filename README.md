@@ -1,16 +1,20 @@
-# CENG413 Term Project
+# TrackFlow
 
-## Requirements, Sprints and Tests Tracker
+**Requirements · Sprints · Tests**
 
-Yazılım geliştirme süreçlerinde proje gereksinimlerinin, epic'lerin, sprintlerin, test senaryolarının ve test sonuçlarının yönetilmesini sağlayan web tabanlı bir proje takip sistemidir.
+TrackFlow, gereksinimleri, epic’leri, sprintleri, test senaryolarını ve sonuçları tek bir çalışma alanında yönetmek için geliştirilen CENG413 dönem projesidir.
 
-## Team Members
+**Yerel entegrasyon · 13 Aralık 2026** — `integration/project-tracker-emir` dalındaki çalışma kopyası, `5d251d5` birleşiminden sonraki değişiklikleri de içerir. Bu kopya için GitHub Actions ve VibeHub sonuçları henüz doğrulanmadı.
+
+[Yerel kurulum](#yerel-kurulum) · [Kullanıcı yönetimi](#kullanıcı-yönetimi) · [Doğrulama sonuçları](#doğrulama-sonuçları) · [AI kullanım günlüğü](AI_LOG.md)
+
+## Ekip üyeleri
 
 - 200212032
 - 210212026
 - 210212030
 
-## Technologies
+## Teknolojiler
 
 - Python 3.14
 - Flask
@@ -26,33 +30,102 @@ Yazılım geliştirme süreçlerinde proje gereksinimlerinin, epic'lerin, sprint
 
 ## Proje özellikleri
 
-- Proje oluşturma, düzenleme ve arşivleme
-- Epic oluşturma ve öncelik yönetimi
-- İşlevsel gereksinim yönetimi
-- Kabul kriterlerinin tanımlanması
-- Gereksinim filtreleme
-- Gereksinime bağlı test senaryoları
-- Sıralı test adımları ve senaryo kopyalama
-- Sprint oluşturma ve planlama
-- Sprinte gereksinim ekleme ve çıkarma
-- Manuel test sonuçlarının kaydedilmesi
-- Otomatik gereksinim durumu hesaplama
-- Sprint bazında test sonuçları
-- Test çalıştırma geçmişi
-- Live Sprint Board ve sprint ilerleme yüzdesi
-- Tamamlanan sprintler için salt okunur sonuç geçmişi
+- **Proje ve epic yönetimi.** Projeleri arayın, kart veya liste görünümünü seçin. Epic’leri önceliklendirin, düzenleyin ve arşivleyin. Proje kartındaki ilerleme, tamamlanan sprintlerin toplam sprint sayısına oranıdır.
+- **Gereksinimler ve testler.** Kabul kriterlerini yazın, gereksinimleri filtreleyin ve sıralı adımları olan test senaryoları oluşturun. Senaryoları kopyalayın, düzenleyin veya arşivleyin. Gereksinim ve senaryo değişikliklerinde önceki test sonuçları geçmişte korunur.
+- **Sprint ve sonuç takibi.** Sprint kapsamını planlayın, adım sonuçlarını seçili sprintte veya sprint dışında kaydedin. TrackFlow test ve gereksinim durumlarını hesaplar. Tamamlanan sprintler kapanış kayıtlarını gösterir.
+- **Dashboard ve Live Sprint Board.** Test kapsamını, başarı oranını, yedi günlük çalıştırma dağılımını ve sprint ilerlemesini inceleyin. Panodan ilgili gereksinime ve sonuç formuna geçin.
+- **Erişim.** Masaüstünde ve mobilde aynı kullanıcı hesabıyla oturum açın. Yönetici ve kullanıcı yetkileri çalışma alanı genelinde geçerlidir.
+
+## Yerel kurulum
+
+Python 3.14 ve Docker Compose içeren bir Docker kurulumu gerekir. Komutları proje kökünde çalıştırın. Önce ortam değişkenlerinin başka bir veritabanını göstermediğinden emin olun. İlk kurulumda örnek yönetici adını değiştirin ve parolayı gizli istemde iki kez girin. `tracker`, TrackFlow'un Flask paket adıdır.
+
+### Windows · PowerShell
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe scripts/setup_local.py
+docker compose up -d --wait db
+.\.venv\Scripts\python.exe -m flask --app tracker init-db
+.\.venv\Scripts\python.exe -m flask --app tracker create-user ekip_yoneticisi --role admin
+.\.venv\Scripts\python.exe -m flask --app tracker run --port 5000
+```
+
+### macOS ve Linux
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python scripts/setup_local.py
+docker compose up -d --wait db
+python -m flask --app tracker init-db
+python -m flask --app tracker create-user ekip_yoneticisi --role admin
+python -m flask --app tracker run --port 5000
+```
+
+[Giriş ekranını](http://127.0.0.1:5000/login) açın. Port 5000 doluysa `--port` değerini ve tarayıcı adresini birlikte değiştirin.
+
+- [setup_local.py](scripts/setup_local.py) yerel PostgreSQL parolası, bağlantı adresi ve imza anahtarını içeren `.env` dosyasını bir kez oluşturur. Var olan dosyayı korur. Flask CLI ve Compose bu dosyayı yükler.
+- [Compose](compose.yaml) yalnızca PostgreSQL'i başlatır. Veritabanı `127.0.0.1:55432` üzerinden erişilebilir. Kayıtlar `tracker_pgdata` biriminde tutulur. `init-db` şemayı oluşturur veya günceller. Mevcut bir kurulumu yükseltmeden önce [geçiş adımlarını](#vibehub-ve-postgresql) okuyun.
+- Sonraki açılışlarda aynı Python ortamında veritabanını başlatıp Flask'ı çalıştırın. `create-user` yalnızca yeni hesap için gerekir. Flask'ı `Ctrl+C` ile, veritabanını `docker compose stop db` ile durdurun.
+
+## Kullanıcı yönetimi
+
+Tarayıcıda `/login` adresinden giriş yapın. Oturum açmadan proje bağlantısı açarsanız girişten sonra aynı proje sayfasına dönersiniz. Sol menünün altında kullanıcı adınız, rolünüz ve **Çıkış yap** düğmesi görünür. Mobilde önce sol üstteki menü düğmesine dokunun.
+
+Herkese açık kayıt sayfası ve hazır hesap yoktur. İlk kurulumu sunucuya komut satırı erişimi olan kişi yapar. Kurulumda açtığınız yönetici hesabını kullanabilirsiniz. Yeni hesapları uygulamayla aynı veritabanına bağlı, şeması hazır bir ortamda oluşturun. Windows'ta `python` yerine `.\.venv\Scripts\python.exe` kullanabilirsiniz.
+
+```bash
+python -m flask --app tracker create-user ikinci_yonetici --role admin
+python -m flask --app tracker create-user ekip_uyesi --role user
+```
+
+Her hesap için 15–128 karakterlik benzersiz bir şifreyi gizli istemde iki kez girin. Şifreyi komut satırı argümanına, Git'e veya sohbet mesajına yazmayın. Kullanıcı adları 3–64 karakterdir. Harf, rakam, nokta, alt çizgi ve tire kabul edilir. Büyük ve küçük harf farkı gözetilmez. Rol belirtilmezse `user` seçilir. Mevcut bir kullanıcı adıyla tekrar denerseniz komut hata verir. Bu komut parola veya rol güncellemez.
+
+| İşlem | Yönetici | Kullanıcı |
+| --- | --- | --- |
+| Ortak çalışma alanındaki projeleri, Dashboard'u, panoyu ve test geçmişini görüntüleme | Evet | Evet |
+| Mevcut projelerde epic, gereksinim, sprint ve senaryo oluşturma veya düzenleme, test sonucu girme | Evet | Evet |
+| Proje oluşturma ve proje bilgilerini düzenleme | Evet | Hayır |
+| Proje, epic veya test senaryosu arşivleme | Evet | Hayır |
+
+Arşiv ve tamamlanmış sprint kısıtlamaları iki rol için de geçerlidir. Roller çalışma alanı genelindedir. Hesap açma işlemi yalnızca CLI üzerinden yapılır.
+
+### Giriş ve oturum güvenliği
+
+- Şifreler Werkzeug ile rastgele salt ve 1.000.000 yinelemeli PBKDF2-HMAC-SHA256 kullanılarak saklanır. Hesaplar, oturumlar ve deneme sayaçları için `init-db` üç tablo ekler. Mevcut projelerin sahipliği ve geçmişi değişmez.
+- Girişte oturum kimliği ve CSRF değeri yenilenir. Giriş, çıkış ve proje formları CSRF doğrulamasından geçer. İmzalı çerez `HttpOnly` ve `SameSite=Lax` kullanır. Oturum sekiz saat sonra sona erer. Çıkışta sunucudaki oturum kaydı silinir.
+- PostgreSQL'de tüm uygulama süreçleri için ortak 15 dakikalık pencerede kullanıcı adı başına 5 ve bağlantı adresi başına 30 başarısız denemeden sonra yeni girişlere HTTP 429 döner. Başarılı giriş kullanıcı adı sayacını temizler. Uygulama istemcinin gönderdiği yönlendirme başlıklarına güvenmez. Ters vekil arkasında aynı kaynak adresini paylaşan kullanıcılar adres sınırını paylaşabilir.
+- Üretimde HTTPS ve `SESSION_COOKIE_SECURE=true` kullanın. Doğrudan yerel HTTP geliştirmesinde bu değişkeni boş bırakabilirsiniz. `SECRET_KEY` tüm süreçlerde aynı olmalıdır.
 
 ## Projeler ve epic'ler
 
 Tarayıcıdan `/projects/` adresini açın. **Yeni proje** ile bir proje oluşturun. Proje sayfasındaki **Epic ekle** düğmesiyle bir ana gereksinim kaydedin ve önceliğini seçin.
 
-Aktif epic'ler yüksek öncelikten düşüğe sıralanır. Düzenleme sayfasından kayıtları arşivleyebilirsiniz. Arşivdeki projelerin epic'leri okunabilir ve düzenlemeye kapalıdır.
+Aktif epic'ler yüksek öncelikten düşüğe sıralanır. Yöneticiler düzenleme sayfasından kayıtları arşivleyebilir. Arşivdeki projelerin epic'leri okunabilir ve düzenlemeye kapalıdır.
 
 Her epic satırındaki **Gereksinimler** bağlantısı o epic'in işlevsel gereksinimlerini açar. **Gereksinim ekle** ile beklenen davranışı ve test edilebilir kabul kriterini kaydedin. Kayıtları düzenleyebilir, ad veya kabul kriterine göre arayabilirsiniz.
 
 Bir gereksinimin yanındaki **Test senaryoları** bağlantısını açın. **Test senaryosu ekle** ile senaryoya ad verin, işlem ve beklenen sonucu yazın. **Adım ekle** ile işlemleri uygulanacak sırada ekleyin.
 
 Kaydettikten sonra senaryo, adımlarıyla birlikte ilgili gereksinim altında görünür. **Kopyala**, bağımsız bir yeni senaryo için düzenlenebilir bir taslak açar.
+
+### Gereksinim değiştiğinde yeniden test
+
+Gereksinim adını veya kabul kriterini değiştirdiğinizde, o gereksinime bağlı her aktif senaryonun aynı TC numarası ve adımlarla yeni bir sürümü oluşturulur. Önceki **Geçti** ve **Kaldı** sonuçları geçmişte kalır. Genel görünümde, açık sprintlerde ve sprint dışında gereksinim **Test bekliyor** durumuna döner. Bir sprintte yeniden **Doğrulandı** durumuna geçmesi için tüm aktif senaryoların güncel sürümleri o sprintte başarılı olmalıdır.
+
+Değişiklikten önce açılmış sonuç formlarını yeniden açın. Metni değiştirmeden kaydetmek, baştaki veya sondaki boşlukları düzeltmek ya da satır sonu biçimini değiştirmek yeniden test gerektirmez. Tamamlanan sprintler kapanıştaki adı, kabul kriterini, senaryoları ve sonuçları korur. Arşivlenmiş senaryolar ve diğer gereksinimler etkilenmez.
+
+### Test senaryosunu düzenleme ve arşivleme
+
+**Test senaryoları** sayfasında **Düzenle** ile senaryo adını, işlemleri ve beklenen sonuçları değiştirebilir, adım ekleyebilir veya kaldırabilirsiniz. **Değişiklikleri kaydet** seçili kapsama geri döner.
+
+- Ad veya adımlar değiştiğinde TC numarası korunur ve sürüm artar. Senaryo aynı gereksinimin tüm açık sprintlerinde ve sprint dışında yeniden test bekler. Değişiklik yapmadan kaydetmek sürümü veya sonucu değiştirmez.
+- **Test geçmişi** her çalıştırmayı o sıradaki adı, sürümü, adımları ve beklenen sonuçlarıyla gösterir. Tamamlanan sprintlerde kapanıştaki senaryo sürümü ve sonuçlar salt okunur kalır.
+- Yönetici olarak düzenleme sayfasında **Senaryoyu arşivle** bölümünü açıp **Arşivlemeyi onayla** düğmesine basın. Bu işlem tüm açık sprintleri etkiler ve arayüzden geri alınamaz. **Arşivlenen senaryolar** bölümünden geçmişe ulaşabilirsiniz. Arşivdeki senaryoya yeni sonuç girilemez.
+- Başka bir kullanıcı senaryoyu güncellemiş veya arşivlemişse eski düzenleme, arşivleme ve sonuç formları kaydedilmez. Güncel durumu görmek için senaryo listesini yeniden açın.
 
 ## Sprint planlaması
 
@@ -62,13 +135,28 @@ Proje sayfasında **Sprintler** bölümünden **+ Sprint ekle** düğmesini aç�
 
 **Tamamlandı** seçimini kaydetmeden önce sprint kapsamını kontrol edin. Bu işlem sprinti düzenlemeye ve yeni sonuç girişine kapatır. Kapanışta gereksinim adı, kabul kriteri, epic adı, senaryo listesi ve her senaryonun o sprintteki son sonucu saklanır. Diğer sprintlerde eklenen senaryolar ve sonuçlar bu geçmişi değiştirmez.
 
+## Dashboard
+
+Proje sayfasındaki **Dashboard** bağlantısı proje genelini, **Live Sprint Board** üzerindeki bağlantı ise seçili sprinti açar. Kapsam menüsünden bir sprint, **Sprint dışında** veya **Proje geneli** seçilebilir. Proje genelinde arşivlenmiş epic’ler de hesaba katılır. Birden fazla sprintteki aynı gereksinim yalnızca bir kez sayılır.
+
+| Gösterge | Hesaplama |
+| --- | --- |
+| Doğrulama oranı | Doğrulanan gereksinim / toplam gereksinim |
+| Test kapsamı | En az bir senaryosu olan gereksinim / toplam gereksinim |
+| Sonuçlanan testler | Son sonucu geçti veya kaldı olan senaryolar / tüm senaryolar |
+| Test başarı oranı | Geçen senaryolar / sonuçlanan senaryolar |
+
+Kartlar ve dağılımlar aktif senaryoların güncel sürümüne ait seçili kapsamdaki son sonuçları kullanır. Tamamlanan sprintlerde kapanış kayıtları geçerlidir. Yüzdeler aşağı yuvarlanır. Sonuçlanan test yoksa başarı oranı çizgiyle gösterilir. Çalıştırma grafiği tekrarlar, eski sürümler ve arşivlenen senaryolar dahil tüm çalıştırmaları sayar ve son kaydın bulunduğu günle biten yedi takvim gününü Türkiye saatine göre gösterir.
+
+Sprint ilerlemesi bölümü karşılaştırma için her zaman projenin tüm sprintlerini gösterir. Sprint adına tıklayarak kapsamı değiştirin veya **Pano** bağlantısıyla ilgili panoyu açın. Başarısız ve senaryosuz gereksinimlerin bağlantıları aynı kapsamda test senaryolarına gider.
+
 ## Live Sprint Board
 
 Proje sayfasındaki **Sprintler** bölümünden **Live Sprint Board** bağlantısını açın. Pano en son oluşturulan aktif sprinti, aktif sprint yoksa en son oluşturulan sprinti açar. Belirli bir sprint için satırdaki **Panoyu aç** bağlantısını kullanın veya panoda sprinti seçip **Göster** düğmesine basın.
 
 Gereksinimler **Test bekliyor**, **Başarısız** ve **Doğrulandı** sütunlarında gruplanır. İlerleme, doğrulanan gereksinim sayısının toplam gereksinim sayısına oranıdır. Yüzde aşağı yuvarlanır. Boş sprintte ilerleme %0 gösterilir. Kart başlığı gereksinimi, senaryo satırı ise seçilen sprintin sonuç ekranını açar.
 
-Pano görünürken her 30 saniyede bir güncellenir. Otomatik yenileme kapatılabilir. **Yenile** düğmesiyle son sonuçları istediğiniz zaman alabilirsiniz. Bağlantı kesilirse mevcut sonuçlar ekranda kalır.
+Açık ve görünür panoda otomatik yenileme her 5 saniyede bir yeni sonuçları sorgular. Klavye odağı pano içeriğindeyken ekranın yenilenmesi ertelenir. Otomatik yenileme kapatılabilir. **Yenile** düğmesiyle son sonuçları istediğiniz zaman alabilirsiniz. Bağlantı kesilirse mevcut sonuçlar ekranda kalır.
 
 ## Test sonuçları
 
@@ -76,7 +164,7 @@ Bir test senaryosunda **Test sonucu gir** bağlantısını açın. Sprinti seçi
 
 Sonuçlar tarih ve sprint bilgisiyle test geçmişine eklenir.
 
-Sprintten açılan sonuç formunda o sprint seçili gelir. Doğrudan girişte tek aktif sprint varsa otomatik seçilir. Birden fazla aktif sprint varsa hedef sprinti veya **Sprint dışında** seçeneğini açıkça seçin. Kaydın ardından sonuç hangi kapsama yazıldıysa o kapsamın geçmişi gösterilir.
+Sprintten açılan sonuç formunda o sprint seçili gelir. Doğrudan girişte gereksinimin bağlı olduğu tek bir aktif sprint varsa uygulama onu önerir. Birden fazla aktif sprint varsa hedef sprinti veya **Sprint dışında** seçeneğini açıkça seçin. Bu öneri genel geçmişi filtrelemez. Kaydın ardından sonuç hangi kapsama yazıldıysa o kapsamın geçmişi gösterilir.
 
 Aynı formu aynı seçimlerle tekrar gönderirseniz uygulama mevcut kaydı gösterir. Sprint veya adım sonuçları değiştiyse seçimleriniz korunur. **Yeni sonuç olarak kaydet** düğmesiyle ayrı bir kayıt oluşturabilirsiniz. Form açıkken tamamlanan bir sprinte yeni sonuç kaydedilemez.
 
@@ -88,23 +176,31 @@ Gereksinim ve sprint sayfaları açık ve görünürken test durumları beş san
 | --- | --- |
 | Herhangi bir test adımı başarısız | Test senaryosu başarısız |
 | Tüm test adımları başarılı | Test senaryosu başarılı |
+| Başarısız adım yok ve en az bir adım çalıştırılmamış | Test senaryosu çalıştırılmadı |
 | Gereksinime bağlı herhangi bir test başarısız | Başarısız |
 | Gereksinime bağlı tüm testler başarılı | Doğrulandı |
 | Test yok veya başarısız test bulunmadan tamamlanmamış testler var | Test bekliyor |
 
 Gereksinimler, test senaryoları ve test geçmişi ekranlarında **Sonuç kapsamı** menüsü bulunur.
 
-- **Genel** görünüm, her senaryonun sprint içi ve dışındaki tüm kayıtlar arasından son sonucunu kullanır.
+- **Genel** görünüm, aktif senaryoların güncel sürümüne ait sprint içi ve dışındaki sonuçlar arasından sonuncusunu kullanır.
 - **Sprint dışında** yalnızca sprinte bağlı olmayan çalıştırmaları gösterir.
 - Belirli bir sprint seçildiğinde yalnızca o sprintin sonuçları değerlendirilir. Başka bir sprintte geçen bir test bu sprinti doğrulamaz.
 
 Gereksinim listesi ve sprint planında canlı durum sorguları (`format=statuses`) sayfayla aynı filtreleri ve hesaplama kurallarını kullanır.
 
+### İki sekmede örnek kontrol
+
+1. Yönetici hesabıyla yeni bir proje ve epic oluşturun. Kabul kriteri olan bir gereksinim ve ona bağlı iki adımlı tek bir test senaryosu ekleyin.
+2. Gereksinimi yeni bir aktif sprinte ekleyin. İlk sekmede bu sprintin panosunu açın. Kart **Test bekliyor** sütununda, ilerleme %0 olmalıdır.
+3. Senaryo bağlantısını ikinci sekmede açın. Seçili sprinti kontrol edin, bir adımı **Geçti**, diğerini **Kaldı** olarak kaydedin. Panoya döndüğünüzde kartın **Başarısız** sütununa geçtiğini kontrol edin.
+4. Aynı sprintte iki adımı da **Geçti** olarak yeniden kaydedin. Panoda **Doğrulandı** ve %100 ilerleme, test geçmişinde ise iki ayrı çalıştırma görünmelidir.
+
 ## Sistem mimarisi
 
 Uygulama Flask tabanlı bir web uygulamasıdır. Kullanıcı arayüzü HTML, CSS ve JavaScript ile hazırlanmıştır. Uygulama verileri PostgreSQL üzerinde saklanır.
 
-Uygulama container'ı stateless olarak tasarlanmıştır. Veritabanı bağlantısı ve gizli yapılandırmalar ortam değişkenleri üzerinden sağlanır.
+Uygulama container'ı stateless çalışır. Proje verileri, oturum kimliklerinin özetleri ve giriş denemesi sayaçları PostgreSQL'de tutulur. Veritabanı bağlantısı ve gizli yapılandırmalar ortam değişkenleri üzerinden sağlanır.
 
 ```text
 Web Browser
@@ -116,86 +212,44 @@ Gunicorn / Flask
 PostgreSQL
 ```
 
-## Windows üzerinde yerel geliştirme
+## Docker ile yerel çalıştırma
 
-Python 3.14 ve Docker Desktop kullanın. PowerShell'de proje klasöründe aşağıdaki komutları çalıştırın.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-python scripts/setup_local.py
-docker compose up -d --wait db
-.\.venv\Scripts\python.exe -m flask --app tracker init-db
-.\.venv\Scripts\python.exe -m flask --app tracker run --port 5000
-```
-
-Uygulamayı açmak için:
-
-http://127.0.0.1:5000/projects/
-
-Sanal ortam ve bağımlılıklar daha önce kurulmuşsa ilk iki komut atlanabilir.
-
-Flask sunucusunu `Ctrl+C`, yerel veritabanını aşağıdaki komutla durdurabilirsiniz:
+Flask geliştirme sunucusu yerine [Dockerfile](Dockerfile) ile Gunicorn kullanabilirsiniz. Yerel kurulumdaki `.env` dosyasını, çalışan Compose veritabanını ve ilk kullanıcıyı hazırlayın. Aşağıdaki PowerShell örneği, mevcut yerel bağlantıyı Docker ağı içinde `db:5432` adresine yönlendirir. Parola komut satırına yazılmaz.
 
 ```powershell
-docker compose stop db
+docker build -t ceng413-tracker:local .
+$previousDbUrl = $env:DATABASE_URL
+try {
+    $env:DATABASE_URL = & .\.venv\Scripts\python.exe -c "from dotenv import dotenv_values; print(dotenv_values('.env')['DATABASE_URL'].replace('127.0.0.1:55432', 'db:5432', 1))"
+    if ($LASTEXITCODE -ne 0) { throw "Yerel bağlantı okunamadı." }
+    docker run -d --name ceng413-tracker-test --network ceng413-tracker-local_default --env-file .env -e DATABASE_URL -p 127.0.0.1:8080:8080 ceng413-tracker:local
+} finally {
+    $env:DATABASE_URL = $previousDbUrl
+    Remove-Variable previousDbUrl
+}
 ```
 
-PostgreSQL kayıtları Docker biriminde saklanır. `init-db` eksik tabloları ekler ve mevcut kayıtları korur.
+[Docker giriş ekranını](http://127.0.0.1:8080/login) açın. Uygulama çalışırken yeni bir kullanıcı oluşturmak için `docker exec -it ceng413-tracker-test python -m flask --app tracker create-user ekip_uyesi --role user` komutunu kullanabilirsiniz.
 
-`scripts/setup_local.py`, yerel PostgreSQL için rastgele parola ve Flask formları için imza anahtarı içeren `.env` dosyasını oluşturur. Var olan `.env` dosyası korunur.
-
-Flask CLI bu dosyayı otomatik yükler. Compose veritabanını yalnızca `127.0.0.1:55432` üzerinde sunar.
-
-## Docker
-
-Uygulamanın Docker image'ını oluşturmak için:
-
-```powershell
-docker build -t ceng413-tracker:v1 .
-```
-
-Yerel PostgreSQL veritabanını hazırlamak için:
-
-```powershell
-python scripts/setup_local.py
-docker compose up -d --wait db
-.\.venv\Scripts\python.exe -m flask --app tracker init-db
-```
-
-Docker container'ını yerel PostgreSQL ağına bağlayarak çalıştırmak için:
-
-```powershell
-$dbUrl = & .\.venv\Scripts\python.exe -c "from dotenv import dotenv_values; print(dotenv_values('.env')['DATABASE_URL'].replace('127.0.0.1:55432', 'db:5432', 1))"
-
-docker run -d --name ceng413-tracker-test --network ceng413-tracker-local_default --env-file .env -e "DATABASE_URL=$dbUrl" -p 127.0.0.1:8080:8080 ceng413-tracker:v1
-
-Remove-Variable dbUrl
-```
-
-Docker üzerinden uygulama adresi:
-
-http://127.0.0.1:8080/projects/
-
-Container'ı durdurmak ve kaldırmak için:
+Yerel uygulama container'ını kapatıp kaldırmak için aşağıdaki komutları çalıştırın. PostgreSQL birimi korunur.
 
 ```powershell
 docker stop ceng413-tracker-test
 docker rm ceng413-tracker-test
 ```
 
-## Docker güvenlik özellikleri
+### Docker güvenlik özellikleri
 
 - Multi-stage Docker build
-- Sabit Python base image sürümü
+- İki aşamada da `python:3.14.11-alpine3.25` taban imajı
 - Non-root kullanıcı (UID 65532)
 - Bağımlılıkların `pip check` ile kontrolü ve çalışma imajından pip ile ensurepip araçlarının kaldırılması
-- Seçili Debian paketlerinin imaj oluşturulurken güncellenmesi
+- Çalışma imajında kurulu Alpine paketlerinin `apk upgrade --no-cache` ile güncellenmesi
 - Ortam değişkenleriyle yapılandırma
 - .dockerignore ile gizli dosyaların dışlanması
 - Gunicorn üretim sunucusu
 - Docker HEALTHCHECK
-- Varsayılan uygulama portu: 8080
+- Varsayılan uygulama portu `8080`
 
 Gerçek veritabanı şifreleri, API anahtarları ve tokenlar kaynak koda eklenmemelidir.
 
@@ -205,15 +259,20 @@ Uygulama `DATABASE_URL` ortam değişkeni ile PostgreSQL'e bağlanır.
 
 Formlar için `SECRET_KEY` değeri tüm uygulama örneklerinde aynı, rastgele ve güvenli bir değer olarak tanımlanmalıdır.
 
-VibeHub yapılandırmasında kullanılacak ortam değişkenleri:
+VibeHub'da PostgreSQL bileşeninin kurulmasını bekleyin ve bileşeni uygulamaya bağlayın. Aşağıdaki ayarları platform üzerinden sağlayın. Bağlantı adresi ve imza anahtarı için gizli değerleri kullanın.
 
 | Değişken | Açıklama |
 | --- | --- |
 | DATABASE_URL | PostgreSQL bağlantı adresi |
 | SECRET_KEY | Flask oturum ve form güvenliği anahtarı |
+| SESSION_COOKIE_SECURE | Üretimde HTTPS için `true` |
 | PORT | Uygulama portu, varsayılan 8080 |
 
-Docker başlangıç komutu Gunicorn'dan önce `init-db` çalıştırır. Kurulum başarısız olursa web sunucusu başlamaz. Docker dışında ilk kurulum veya mevcut şemayı güncellemek için aşağıdaki komutu kullanın.
+### Kurulum ve şema geçişi
+
+Mevcut bir veritabanını güncellemeden önce yedeği ve şema değişikliği yetkilerini kontrol edin. Eski uygulama süreçlerini durdurarak geçiş sırasında yazma işlemlerini önleyin.
+
+Docker başlangıç komutu Gunicorn'dan önce `init-db` çalıştırır. Kurulum başarısız olursa web sunucusu başlamaz. Docker dışında ilk kurulum veya mevcut şemayı güncellemek için aşağıdaki komutu çalıştırın.
 
 ```bash
 python -m flask --app tracker init-db
@@ -221,15 +280,15 @@ python -m flask --app tracker init-db
 
 Eski dokuz tabloluk kurulumda `init-db`, `sprint_snapshots` tablosunu ekler. Daha önce tamamlanan sprintlerde kayıtlı bir kapanış görüntüsü yoksa ilk geçişte erişilebilen veriyi saklar. Eski kapanış anı sonradan yapılan değişikliklerden geri oluşturulamaz. Tekrar çalıştırmak kayıtlı görüntülerin üzerine yazmaz.
 
-Geçişten önce yedeği ve tablo oluşturma yetkisini kontrol edin. Eski sürüm kapanış kilidini uygulamadığı için şema geçişi sırasında eski sürümün yazma işlemlerini durdurun.
+Senaryo sürümlerine geçişte `init-db` mevcut senaryoları, adımları ve çalıştırmaları sürüm 1 olarak işaretler. Eski çalıştırmalara senaryo adını ekler. Sürüm bilgisi içermeyen kapanış kayıtları sürüm 1 ile açılır. Gerekli sütunlar eksikse `/readyz` HTTP 503 döndürür.
 
-Yerel Compose ve `.env` hazırlama adımları yalnızca geliştirme ortamı içindir.
+### Yayın öncesi ve sonrası kontroller
 
-VibeHub üzerinde liveness ve readiness kontrolleri ile CPU ve bellek limitleri yapılandırılmalıdır.
+- Yerel Compose ayarlarını yalnızca geliştirme ortamında kullanın. VibeHub'da uygulama portunu, CPU ve bellek limitlerini, liveness için `/healthz` ve readiness için `/readyz` yollarını ayarlayın.
+- Hedef commit için CI ve platformdaki güvenlik taramalarını kontrol edin. Yayından sonra çalışan sürümü ve iki sağlık kontrolünün HTTP 200 döndürdüğünü doğrulayın.
+- `init-db` kullanıcı oluşturmaz. İlk kurulumda yetkili bir ortamdan yönetici hesabı açın. Girişi, sprint ve test geçmişine erişimi ve yeniden başlatma sonrası kalıcılığı ayrıca doğrulayın.
 
-Bu entegrasyon sürümü yalnızca yerel ortamda test edildi.
-
-## Health Checks
+## Sağlık kontrolleri
 
 | Endpoint | Açıklama |
 | --- | --- |
@@ -239,77 +298,48 @@ Bu entegrasyon sürümü yalnızca yerel ortamda test edildi.
 
 `/healthz` uygulama çalışıyorsa HTTP 200 döndürür.
 
-`/readyz` için `SECRET_KEY` ve `DATABASE_URL` tanımlı olmalı, uygulama `sprint_snapshots` dahil on PostgreSQL tablosunu okuyabilmelidir. Bu koşullar sağlandığında HTTP 200, aksi halde HTTP 503 döner. Docker HEALTHCHECK, süreç sağlığını `/healthz` üzerinden izler.
+`/healthz` ve `/readyz` giriş gerektirmez. `/readyz` için `SECRET_KEY` ve `DATABASE_URL` tanımlı olmalı, uygulama `sprint_snapshots`, `app_users`, `auth_sessions` ve `login_attempts` dahil 13 PostgreSQL tablosunu okuyabilmelidir. İlk kullanıcı oluşturulmadan da kontrol çalışır. Bu koşullar sağlandığında HTTP 200, aksi halde HTTP 503 döner. Docker HEALTHCHECK, süreç sağlığını `/healthz` üzerinden izler.
 
-## Automated Tests
+## Otomatik testler
 
-Yerel otomatik testleri çalıştırmak için:
+`requirements-dev.txt` bağımlılıklarını kurun. Yerel PostgreSQL çalışırken proje kökünde tam test grubunu çalıştırın.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Veritabanı testleri kendi geçici PostgreSQL şemalarını oluşturup kaldırır. Varsayılan olarak yerel Compose veritabanını kullanırlar.
+macOS veya Linux'ta etkin sanal ortamda `python -m pytest -v` kullanın. Yalnızca pano ve canlı durum testleri için aynı komuta `tests/test_projects.py -k "board or live_status"` ekleyin.
 
-Ayrı bir test veritabanı kullanmak için `TEST_DATABASE_URL` tanımlanabilir. Üretim veritabanı test amacıyla kullanılmamalıdır.
+[Veritabanı testleri](tests/conftest.py) her test için geçici bir PostgreSQL şeması oluşturur ve sonunda kaldırır. `TEST_DATABASE_URL` tanımlıysa o bağlantıyı kullanır. Aksi halde `.env` içinde `127.0.0.1:55432/tracker` adresindeki yerel Compose veritabanını arar. Uygun yapılandırma yoksa bu testler atlanır. Sonuçlarda atlanan test sayısını da kontrol edin. Üretim veritabanını testlerde kullanmayın.
 
-Test veritabanı ayarı yoksa PostgreSQL gerektiren testler atlanır.
+## CI ve yayın süreci
 
-## CI/CD Pipeline
+[GitHub Actions iş akışı](.github/workflows/ci.yml) her push işleminde, `main` hedefli pull request'lerde veya elle başlatılır. Python 3.14 ve geçici PostgreSQL 16 servisiyle `pytest`, `pip check`, `pip-audit` ve Docker imajı derleme adımlarını çalıştırır. Bu iş akışında otomatik dağıtım adımı yoktur. VibeHub derlemesi, platform güvenlik kontrolleri ve yayın ayrı aşamalardır.
 
-GitHub Actions yapılandırması `.github/workflows/ci.yml` dosyasında bulunmaktadır.
+## Doğrulama sonuçları
 
-Pipeline aşağıdaki işlemleri gerçekleştirmek üzere hazırlanmıştır:
+### TrackFlow · yerel entegrasyon · 13 Aralık 2026
 
-1. Kaynak kodun alınması
-2. Python ortamının hazırlanması
-3. Geçici PostgreSQL test servisinin oluşturulması
-4. Proje bağımlılıklarının kurulması
-5. Pytest ile otomatik testlerin çalıştırılması
-6. Pip check ile bağımlılık kontrolü
-7. Pip-audit ile güvenlik açığı taraması
-8. Docker image build kontrolü
-
-Pipeline push ve main branch'ine yönelik pull request işlemlerinde otomatik olarak çalışacak şekilde yapılandırılmıştır.
-
-PR #1 için otomatik testler, bağımlılık kontrolleri ve Docker imajının derlenmesi başarıyla tamamlandı. [CENG413 CI #2](https://github.com/emirkahyaogluu/ceng413-term-project/actions/runs/48982700681)
-
-## Local Verification Results
-
-13 Aralık 2026 tarihinde yerel PostgreSQL üzerinde geçici şemalarla entegrasyon sürümünün 52 testi geçti. Önceki iki sürümdeki 28 ve 42 testin 21'i ortaktı. Birleşik 49 teste üç entegrasyon testi eklendi.
-
-Yeni testler canlı durum sorguları ile kapanmış sprint panosunun tutarlılığını, değiştirilen formun yeniden gönderilmesini ve eski veritabanı şemasından geçişte kayıtların korunmasını kapsar.
-
-12 Aralık 2026 tarihinde ilk PR sürümü için gerçekleştirilen yerel kontroller:
-
-| Kontrol | Sonuç |
+| Kapsam | Doğrulanmış sonuç |
 | --- | --- |
-| Otomatik testler | 21/21 başarılı |
-| Başarısız test | 0 |
-| Atlanan test | 0 |
-| Test süresi | 11.93 saniye |
-| Docker build | Başarılı |
-| Docker build süresi | 32.6 saniye |
-| Non-root kullanıcı | UID 65532 |
-| Health check | HTTP 200 |
-| Readiness check | HTTP 200 |
-| PostgreSQL bağlantısı | Başarılı |
-| Docker web arayüzü | Başarılı |
-| GitHub Actions | PR #1 için başarılı (`21a7575`) |
-| VibeHub deployment | Bekliyor |
+| Son tam yerel çalıştırma | Alpine tabanlı nihai imajda geçici PostgreSQL 16.15 ile **76/76 test geçti** (213,92 sn). İlk açılışta ve yeniden başlatmada UID/GID 65532:65532, sağlık ve hazırlık kontrollerinde HTTP 200 doğrulandı. |
+| Pano yenilemesi 5 saniyeye indirildikten sonra | **12/12 seçili test geçti** (35,94 sn). Bu testler 76 testin içindedir. |
+| İki Chrome sekmesiyle yerel kontrol | Pano, gereksinim listesi ve sprint planı elle yenilemeden **Başarısız** ve ardından **Doğrulandı** gösterdi. İlerleme %0'dan %100'e çıktı. İkinci sprint %0'da kaldı. |
+| Güncel test envanteri | `pytest --collect-only` ile 50 proje, 9 kimlik doğrulama, 10 sağlık ve 7 sonuç testi bulundu. |
+| Yerel Docker imajı | Python 3.14.11 ve Alpine 3.25 ile derlendi. Trivy 0.77.0, 13 Aralık 2026 taramasında 30 işletim sistemi ve 11 Python paketinde bilinen açık bulmadı. İmajda gizli bilgi eşleşmesi çıkmadı. |
+| Güncel GitHub Actions ve VibeHub | Bu çalışma kopyası için CI, platform güvenlik taramaları ve yayın sonucu henüz doğrulanmadı. |
 
-## AI Usage
+### Önceki sürümlere ait kayıtlar
 
-Projenin geliştirilmesinde OpenAI Codex ve ChatGPT kullanılmıştır.
+- **PR #1 · `21a7575` · 12 Aralık 2026.** Yerel 21/21 test, Docker derlemesi, UID 65532 ve yerel `/healthz` ile `/readyz` kontrolleri başarılıydı. [GitHub Actions çalıştırması #2](https://github.com/emirkahyaogluu/ceng413-term-project/actions/runs/48982700681) bu commit'e aittir. O aşamada VibeHub yayını bekliyordu.
+- **Önceki VibeHub yayını · `20261213.3`.** Ekip bu sürümün `feature/project-tracker` çalışmaları kapsamında yayımlandığını bildirdi. Bu kayıt önceki sürüme aittir. Canlı ortam bu belge güncellemesinde incelenmedi.
 
-Yapay zekâ katkıları, yapılan değişiklikler, karşılaşılan hatalar ve doğrulama sonuçları [AI_LOG.md](AI_LOG.md) dosyasında belgelenmiştir.
+## Yapay zekâ kullanımı
 
-## Course
+[AI_LOG.md](AI_LOG.md) içinde OpenAI Codex ve ChatGPT ile yapılan çalışmalar, değişiklikler, hata örnekleri, düzeltmeler ve doğrulama sonuçları bulunur. Ekip üretilen kodu gözden geçirip açıklayabilmeli ve aynı test ve güvenlik kontrollerinden geçirmelidir. Anahtarları, parolaları ve bağlantı bilgilerini sohbetlerde veya Git'te paylaşmayın.
 
-Istanbul Okan University
+## Ders
 
-Computer Engineering Department
+İstanbul Okan Üniversitesi · Bilgisayar Mühendisliği · CENG413 · 2026 Güz
 
-CENG413 - Term Project
-
-2026 Fall Semester
+[Dönem projesi yönergeleri](https://github.com/mehmet-kahraman/okan-uni-ceng413/tree/main/Term%20Project)

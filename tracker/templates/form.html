@@ -19,7 +19,7 @@
   {% if errors.priority %}<p class="error" id="err-priority">{{ errors.priority }}</p>{% endif %}{% endif %}
   <div class="actions"><button class="primary" type="submit">{{ 'Değişiklikleri kaydet' if editing else ('Proje oluştur' if project_form else 'Epic ekle') }}</button><a href="{{ back_url }}">Vazgeç</a></div>
 </form>
-{% if editing %}<details><summary>{{ 'Projeyi' if project_form else 'Epic’i' }} arşivle</summary><p>Arşivlenen kayıt saklanır ve düzenlemeye kapanır.{% if project_form %} Bu projedeki epic’ler de düzenlemeye kapanır.{% endif %}</p>
+{% if editing and g.user.role == 'admin' %}<details><summary>{{ 'Projeyi' if project_form else 'Epic’i' }} arşivle</summary><p>Arşivlenen kayıt saklanır ve düzenlemeye kapanır.{% if project_form %} Bu projedeki epic’ler de düzenlemeye kapanır.{% endif %}</p>
 <form method="post" action="{{ url_for('.archive_project', project_id=project.id) if project_form else url_for('.archive_epic', project_id=project.id, epic_id=epic_id) }}">
 <input type="hidden" name="form_token" value="{{ form_token }}"><button type="submit" class="secondary">Arşive taşı</button></form></details>{% endif %}</div>
 {% endblock %}

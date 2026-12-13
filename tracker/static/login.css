@@ -1,0 +1,28 @@
+body { min-height:100dvh; background:white }
+.intro { width:47%; padding:clamp(32px,4.5vw,78px); display:grid; grid-template-columns:fit-content(475px); grid-template-rows:auto 1fr; justify-content:center; background:radial-gradient(ellipse at 48% 44%, #222e66, transparent 70%),var(--nav); color:white }
+.intro .brand { font-size:2.05rem }
+.intro .wordmark small { font-size:.83rem }
+.story { margin:auto; max-width:475px; padding:24px 0 }
+.story svg { width:100%; display:block; margin:0 auto 28px }
+.story h2 { font-size:clamp(2rem,3.25vw,3.7rem); line-height:1.13; letter-spacing:-.045em }
+.story p { font-size:1.08rem; line-height:1.65; color:#c1cbe3; margin-top:18px; max-width:390px }
+main { display:grid; align-items:center; flex:1; padding:40px; margin:0 }
+form { width:min(100%,388px); margin:auto }
+.description { margin:8px 0 32px; font-size:1rem }
+.field { position:relative; color:var(--muted); display:flex; align-items:center }
+.field > svg { position:absolute; left:14px; pointer-events:none }
+.field input:not([type=hidden]) { padding:12px 45px; font-size:16px; color:var(--ink) }
+.field:focus-within { color:var(--accent) }
+.field button { position:absolute; right:4px; width:40px; height:40px; border-radius:6px }
+.field button:hover,.field button[aria-pressed=true] { background:var(--soft); color:var(--accent) }
+.primary { width:100%; margin-top:26px; height:48px; font-size:1rem; gap:10px }
+.help { margin-top:30px; color:var(--muted); font-size:.9rem; text-align:center }
+.alert { margin:-10px 0 22px; padding:12px 14px; background:#fff0f2; color:#a72139; font-size:.92rem; border-radius:9px }
+@media(max-width:780px) {
+  body { flex-direction:column }
+  .intro { display:block; width:100%; padding:19px 6vw }
+  .intro .brand { max-width:388px; margin-inline:auto; font-size:1.8rem }
+  .story { display:none }
+  main { display:block; padding:clamp(40px,10vh,90px) 6vw 36px }
+  h1 { font-size:2rem }
+}

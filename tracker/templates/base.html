@@ -1,13 +1,80 @@
+{% from "_icons.html" import icon %}
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{% block title %}Projeler{% endblock %} · CENG413 Tracker</title>
+  <title>{% block title %}Projeler{% endblock %} · TrackFlow</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='trackflow.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='tracker.css') }}">
+  <script defer src="{{ url_for('static', filename='navigation.js') }}"></script>
   {% block head %}{% endblock %}
 </head>
+{% set page = request.endpoint %}
+{% set pid = request.view_args.get('project_id') %}
+{% set listing = page == 'projects.index' %}
+{% set archive = listing and archived %}
+{% set current = request.view_args.get('sprint_id') or request.args.get('sprint_id') %}
+{% macro link(url, glyph, text, active=false) %}
+<a href="{{ url }}"{% if active %} aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ text }}</span></a>
+{% endmacro %}
 <body>
-  <header><nav aria-label="Ana menü"><a class="brand" href="{{ url_for('projects.index') }}"><span class="logo" aria-hidden="true">C</span>CENG413 <b>Tracker</b></a></nav></header>
-  <main>{% block content %}{% endblock %}</main>
-</body></html>
+  <aside id="sidebar" aria-label="Kenar çubuğu">
+    <div class="brand-row">
+      <a class="brand" href="{{ url_for('projects.index') }}">
+        {% include '_logo.html' %}
+      </a>
+      <button class="icon-button" id="close-nav" aria-label="Menüyü kapat">{{ icon("close") }}</button>
+    </div>
+    <nav aria-label="Ana menü">
+      <p>Çalışma alanı</p>
+      {{ link(url_for('projects.index'), 'folder', 'Projeler', listing and not archive) }}
+      {{ link(url_for('projects.index', view='archived'), 'archive', 'Arşiv', archive) }}
+      {% if pid %}
+      <p>Proje</p>
+      {{ link(url_for('projects.detail', project_id=pid), 'grid', 'Genel bakış', page == 'projects.detail') }}
+      {{ link(url_for('projects.dashboard.index', project_id=pid, sprint_id=current), 'dashboard', 'Dashboard', page == 'projects.dashboard.index') }}
+      {{ link(url_for('projects.sprints.board', project_id=pid, sprint_id=current or none), 'board', 'Live Sprint Board', page == 'projects.sprints.board') }}
+      {{ link(url_for('projects.detail', project_id=pid, _anchor='sprint-heading'), 'sprint', 'Sprintler', page == 'projects.sprints.plan') }}
+      {{ link(url_for('projects.detail', project_id=pid, _anchor='epics'), 'layers', 'Epic’ler', page == 'projects.epic_form') }}
+      {% if request.view_args.get('epic_id') %}
+      {{ link(url_for('projects.requirements', project_id=pid, epic_id=request.view_args.epic_id, sprint_id=current), 'clipboard', 'Gereksinimler', page in ['projects.requirements','projects.requirement_form']) }}
+      {% endif %}
+      {% if request.view_args.get('req_id') %}
+      {{ link(url_for('projects.cases.index', project_id=pid, epic_id=request.view_args.epic_id, req_id=request.view_args.req_id, sprint_id=current), 'list', 'Test senaryoları', page.startswith('projects.cases.')) }}
+      {% endif %}
+      {% elif listing and projects %}
+      <p>Hızlı erişim</p>
+      {% for p in projects[:6] %}
+      <a href="{{ url_for('projects.detail', project_id=p.id) }}" title="{{ p.name }}"><i class="swatch theme-{{ p.id % 6 }}"></i><span>{{ p.name }}</span></a>
+      {% endfor %}
+      {% endif %}
+    </nav>
+    {% if g.user %}
+    <div class="workspace">
+      {{ icon('user', 20) }}
+      <div><b>{{ g.user.username }}</b><small>{{ 'Yönetici' if g.user.role == 'admin' else 'Kullanıcı' }}</small></div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="form_token" value="{{ form_token }}">
+        <button type="submit" title="Çıkış yap" aria-label="Çıkış yap">{{ icon('logout') }}</button>
+      </form>
+    </div>
+    {% endif %}
+  </aside>
+  <div id="shade" hidden></div>
+  <div id="workspace">
+    <header class="topbar">
+      <button class="icon-button" id="toggle-nav" aria-label="Menüyü aç veya kapat" aria-controls="sidebar" hidden>{{ icon("panel",20) }}</button>
+      <nav aria-label="Sayfa yolu">
+        <a href="{{ url_for('projects.index') }}">Projeler</a>
+        {% if pid and page != 'projects.detail' %}
+        {{ icon('chevron',14) }}<a href="{{ url_for('projects.detail',project_id=pid) }}">{{ project.name if project else 'Proje #' ~ pid }}</a>
+        {% endif %}
+        {{ icon('chevron',14) }}<span>{{ ('Arşiv' if archive else 'Tüm projeler') if listing else self.title().split(' · ')[0] }}</span>
+      </nav>
+      <time hidden>{{ icon('calendar',16) }}</time>
+    </header>
+    <main>{% block content %}{% endblock %}</main>
+  </div>
+</body>
+</html>

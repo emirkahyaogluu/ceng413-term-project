@@ -11,17 +11,29 @@
 {% if completed %}<p class="description">Tamamlanan sprint · Salt okunur</p>{% endif %}
 
 <div class="case-context"><span class="pill">{{ status }}</span> <strong>REQ-{{ requirement.id }}</strong> · {{ requirement.name }}<p><b>Kabul kriteri</b> · {{ requirement.acceptance_criteria }}</p></div>
-{% for case in cases %}
+{% macro case_card(case, archived=false) %}
+{% set readonly = completed or requirement.archived or archived %}
 <article class="case-card" id="case-{{ case.id }}">
-  <span class="meta">TC-{{ case.id }}</span><div class="heading"><h2>{{ case.name }}</h2>
-  {% if not completed and not requirement.archived %}<a href="{{ url_for('.form', project_id=project_id, epic_id=epic_id, req_id=requirement.id, source_id=case.id, sprint_id=sprint) }}">Kopyala</a>{% endif %}</div>
+  <span class="meta">TC-{{ case.id }} · Sürüm {{ case.version|default(1) }}{% if archived %} · Arşivde{% endif %}</span><div class="heading"><h2>{{ case.name }}</h2>
+  {% if not readonly %}<div class="row-links">
+    <a href="{{ url_for('.form', project_id=project_id, epic_id=epic_id, req_id=requirement.id, case_id=case.id, sprint_id=sprint) }}">Düzenle</a>
+    <a href="{{ url_for('.form', project_id=project_id, epic_id=epic_id, req_id=requirement.id, source_id=case.id, sprint_id=sprint) }}">Kopyala</a></div>{% endif %}</div>
   <ol>{% for step in steps.get(case.id, []) %}
     <li><p>{{ step.action }}</p><p><b>Beklenen sonuç</b> · {{ step.expected_result }}</p></li>
   {% endfor %}</ol>
   <div class="actions">
-    <a class="secondary" href="{{ url_for('projects.cases.runs.record', project_id=project_id, epic_id=epic_id, req_id=requirement.id, case_id=case.id, sprint_id=sprint) }}">{{ 'Test geçmişi' if completed or requirement.archived else 'Test sonucu gir' }}</a>
-    <span>Son sonuç · <strong>{{ outcomes[case.outcome] }}</strong></span>
+    <a class="secondary" href="{{ url_for('projects.cases.runs.record', project_id=project_id, epic_id=epic_id, req_id=requirement.id, case_id=case.id, sprint_id=sprint) }}">{{ 'Test geçmişi' if readonly else 'Test sonucu gir' }}</a>
+    {% if not archived %}<span>Son sonuç · <strong>{{ outcomes[case.outcome] }}</strong></span>{% endif %}
   </div>
 </article>
-{% else %}<div class="empty"><h2>Bu gereksinimde henüz test senaryosu yok</h2></div>{% endfor %}
+{% endmacro %}
+{% for case in cases %}
+  {{ case_card(case) }}
+{% else %}<div class="empty"><h2>{{ 'Aktif test senaryosu yok' if archived_cases else 'Bu gereksinimde henüz test senaryosu yok' }}</h2></div>{% endfor %}
+{% if archived_cases %}
+<section class="section" id="archived-cases">
+  <h2>Arşivlenen senaryolar ({{ archived_cases|length }})</h2>
+  {% for case in archived_cases %}{{ case_card(case, true) }}{% endfor %}
+</section>
+{% endif %}
 {% endblock %}

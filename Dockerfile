@@ -1,4 +1,4 @@
-FROM python:3.14.11-slim-bookworm AS builder
+FROM python:3.14.11-alpine3.25 AS builder
 
 WORKDIR /app
 
@@ -10,7 +10,7 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt && pip check && python -m pip uninstall -y pip
 
-FROM python:3.14.11-slim-bookworm
+FROM python:3.14.11-alpine3.25
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -19,17 +19,13 @@ ENV PATH="/opt/venv/bin:$PATH" \
 
 WORKDIR /app
 
-# Apply Debian security updates and keep package installers out of the runtime.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade \
-       bsdutils libblkid1 libmount1 libpam-modules libpam-modules-bin \
-       libpam-runtime libpam0g libsmartcols1 libuuid1 mount util-linux util-linux-extra \
-    && rm -rf /var/lib/apt/lists/* \
+# Apply Alpine updates and keep Python package installers out of the runtime.
+RUN apk upgrade --no-cache \
     && /usr/local/bin/python -m pip uninstall -y pip \
     && /usr/local/bin/python -c "import ensurepip, pathlib, shutil; shutil.rmtree(pathlib.Path(ensurepip.__file__).parent)"
 
-RUN groupadd --gid 65532 tracker \
-    && useradd --uid 65532 --gid 65532 --no-create-home tracker
+RUN addgroup -S -g 65532 tracker \
+    && adduser -S -D -H -u 65532 -G tracker tracker
 
 COPY --from=builder /opt/venv /opt/venv
 COPY tracker/ ./tracker/

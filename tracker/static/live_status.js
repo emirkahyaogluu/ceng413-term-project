@@ -2,6 +2,8 @@ const statusUrl = new URL(window.location.href);
 statusUrl.searchParams.set("format", "statuses");
 const notice = document.getElementById("status-notice");
 const cells = document.querySelectorAll("[data-requirement-status]");
+const colors = { "Doğrulandı": "passed", "Başarısız": "failed", "Test bekliyor": "not_run" };
+for (const cell of cells) cell.dataset.state = colors[cell.textContent];
 let refreshing = false;
 
 async function refreshStatuses() {
@@ -21,6 +23,7 @@ async function refreshStatuses() {
         listChanged = true;
       } else if (cell.textContent !== status) {
         cell.textContent = status;
+        cell.dataset.state = colors[status];
       }
     }
     notice.hidden = !listChanged;

@@ -37,8 +37,7 @@ CREATE TABLE IF NOT EXISTS test_steps (
     case_id integer NOT NULL REFERENCES test_cases(id),
     position integer NOT NULL CHECK (position > 0),
     action varchar(1000) NOT NULL CHECK (btrim(action) <> ''),
-    expected_result varchar(1000) NOT NULL CHECK (btrim(expected_result) <> ''),
-    UNIQUE (case_id, position)
+    expected_result varchar(1000) NOT NULL CHECK (btrim(expected_result) <> '')
 );
 
 CREATE TABLE IF NOT EXISTS sprints (
@@ -67,6 +66,19 @@ CREATE TABLE IF NOT EXISTS test_runs (
 );
 CREATE INDEX IF NOT EXISTS test_runs_case_idx ON test_runs(case_id, id DESC);
 
+-- Existing cases, steps, runs and unversioned sprint snapshots all start at version 1.
+ALTER TABLE test_cases ADD COLUMN IF NOT EXISTS archived boolean NOT NULL DEFAULT false,
+                       ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
+ALTER TABLE test_steps ADD COLUMN IF NOT EXISTS case_version integer NOT NULL DEFAULT 1;
+CREATE UNIQUE INDEX IF NOT EXISTS test_steps_version_position_idx
+    ON test_steps(case_id, case_version, position);
+ALTER TABLE test_steps DROP CONSTRAINT IF EXISTS test_steps_case_id_position_key;
+ALTER TABLE test_runs ADD COLUMN IF NOT EXISTS case_version integer NOT NULL DEFAULT 1,
+                      ADD COLUMN IF NOT EXISTS case_name varchar(120);
+UPDATE test_runs r SET case_name = c.name FROM test_cases c
+WHERE r.case_id = c.id AND r.case_name IS NULL;
+ALTER TABLE test_runs ALTER COLUMN case_name SET NOT NULL;
+
 CREATE TABLE IF NOT EXISTS step_results (
     run_id integer NOT NULL REFERENCES test_runs(id),
     step_id integer NOT NULL REFERENCES test_steps(id),
@@ -85,3 +97,25 @@ CREATE TABLE IF NOT EXISTS sprint_snapshots (
     PRIMARY KEY (sprint_id, requirement_id),
     FOREIGN KEY (sprint_id, requirement_id) REFERENCES sprint_requirements(sprint_id, requirement_id)
 );
+
+-- Accounts are provisioned only from the server CLI. No seeded credentials.
+CREATE TABLE IF NOT EXISTS app_users (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username varchar(64) NOT NULL UNIQUE,
+    password_hash text NOT NULL,
+    role text NOT NULL CHECK (role IN ('admin', 'user'))
+);
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    token_hash bytea PRIMARY KEY,
+    user_id integer NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_sessions_expiry_idx ON auth_sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+    bucket bytea PRIMARY KEY,
+    attempts integer NOT NULL,
+    expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS login_attempts_expiry_idx ON login_attempts(expires_at);
