@@ -36,15 +36,15 @@ def record(project_id, epic_id, req_id, case_id):
             """SELECT s.id, s.name, s.state FROM sprints s JOIN sprint_requirements sr ON sr.sprint_id = s.id
                WHERE sr.requirement_id = %s AND s.project_id = %s ORDER BY s.id""", (req_id, project_id)
         ).fetchall()
-        active = [str(s["id"]) for s in sprints if s["state"] == "active"]
-        sprint = active[0] if len(active) == 1 else ""
+        sprint_ids = {str(s["id"]) for s in sprints}
+        source_sprint = request.args.get("sprint_id")
         if writing:
             try:
                 submission_id = UUID(request.form.get("submission_id", ""))
             except ValueError:
                 abort(400, "Sonuç formunu yeniden aç.")
             sprint = request.form.get("sprint_id", "")
-            if sprint and sprint not in {str(s["id"]) for s in sprints}:
+            if sprint and sprint not in sprint_ids:
                 errors.append("Gereksinimin dahil olduğu bir sprint seç.")
             selected = {step["id"]: request.form.get(f"result_{step['id']}") for step in steps}
             if not steps or any(value not in OUTCOMES for value in selected.values()):
@@ -64,7 +64,16 @@ def record(project_id, epic_id, req_id, case_id):
                 else:
                     run = conn.execute("SELECT id FROM test_runs WHERE case_id = %s AND submission_id = %s",
                                        (case_id, submission_id)).fetchone()
-                return redirect(url_for(".record", **request.view_args, _anchor=f"run-{run['id']}"), code=303)
+                return redirect(url_for(".record", **request.view_args,
+                                        sprint_id=source_sprint if source_sprint in sprint_ids else None,
+                                        _anchor=f"run-{run['id']}"), code=303)
+        elif source_sprint is not None:
+            if source_sprint not in sprint_ids:
+                abort(404, "Bu gereksinim belirtilen sprintte bulunmuyor.")
+            sprint = source_sprint
+        else:
+            active = [str(s["id"]) for s in sprints if s["state"] == "active"]
+            sprint = active[0] if len(active) == 1 else ""
         history = conn.execute(
             """SELECT r.id, r.recorded_at AT TIME ZONE 'Europe/Istanbul' AS recorded_at,
                       r.outcome, s.name AS sprint_name, step.position, step.action, res.outcome AS step_outcome

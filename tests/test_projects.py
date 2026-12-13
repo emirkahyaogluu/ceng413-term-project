@@ -341,3 +341,51 @@ def test_run_rejects_incomplete_results_and_unrelated_sprint(run_setup):
     post(project + "/epics/1/archive")
     assert "Test sonucunu kaydet" not in client.get(path).get_data(as_text=True)
     assert post(path, **data).status_code == 409
+
+
+@pytest.mark.parametrize("sprint_id, other_id", [(1, 2), (2, 1)])
+def test_run_from_sprint_board_stays_with_that_sprint(run_setup, sprint_id, other_id):
+    client, post, project, requirements, cases = run_setup
+    board = project + f"/sprints/{sprint_id}"
+    query = f"?sprint_id={sprint_id}"
+    case_list = client.get(cases + query).get_data(as_text=True)
+    record = cases + "/1/runs" + query
+    assert f'href="{cases}{query}"' in client.get(board).get_data(as_text=True)
+    assert f'href="{record}"' in case_list
+    form = client.get(record).get_data(as_text=True)
+    assert f'value="{sprint_id}" selected' in form
+    assert f'href="{cases}{query}#case-1"' in form
+    data = {"submission_id": str(uuid4()), "sprint_id": str(sprint_id), "result_1": "passed", "result_2": "passed"}
+    assert post(record, **data).location == record + "#run-1"
+    assert "Doğrulandı" in client.get(board).get_data(as_text=True)
+    assert "Test bekliyor" in client.get(project + f"/sprints/{other_id}").get_data(as_text=True)
+
+
+def test_sprint_default_can_be_overridden_and_case_creation_keeps_context(run_setup):
+    client, post, project, requirements, cases = run_setup
+    base = cases + "/1/runs"
+    record = base + "?sprint_id=1"
+    data = {"submission_id": str(uuid4()), "sprint_id": "2", "result_1": "passed", "result_2": "passed"}
+    error = post(record, **{**data, "result_2": ""})
+    assert error.status_code == 422 and 'value="2" selected' in error.get_data(as_text=True)
+    assert post(record, **data).status_code == 303
+    assert "Doğrulandı" in client.get(project + "/sprints/2").get_data(as_text=True)
+    assert "Test bekliyor" in client.get(project + "/sprints/1").get_data(as_text=True)
+    outside = post(record, **{**data, "submission_id": str(uuid4()), "sprint_id": "", "result_1": "failed"})
+    assert outside.status_code == 303
+    assert "Başarısız" in client.get(requirements).get_data(as_text=True)
+    assert "Test bekliyor" in client.get(project + "/sprints/1").get_data(as_text=True)
+    assert "Doğrulandı" in client.get(project + "/sprints/2").get_data(as_text=True)
+    assert client.get(base + "?sprint_id=999").status_code == 404
+
+    html = client.get(cases + "?sprint_id=1").get_data(as_text=True)
+    for path in ("/new", "/1/copy"):
+        form_url = cases + path + "?sprint_id=1"
+        assert f'href="{form_url}"' in html
+        assert f'href="{cases}?sprint_id=1"' in client.get(form_url).get_data(as_text=True)
+        created = post(form_url, name="Yeni senaryo", action="Kaydet", expected_result="Listede görünür")
+        assert created.status_code == 303 and created.location.startswith(cases + "?sprint_id=1#case-")
+
+    post(project + "/sprints/2", version="1", name="Sprint 2", state="planned", requirement_id="1")
+    assert 'value="1" selected' in client.get(base).get_data(as_text=True)
+    assert 'value="2" selected' in client.get(base + "?sprint_id=2").get_data(as_text=True)

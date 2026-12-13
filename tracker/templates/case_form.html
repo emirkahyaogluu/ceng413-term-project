@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set heading = 'Test senaryosunu kopyala' if copying else 'Yeni test senaryosu' %}
-{% set back = url_for('.index', project_id=project_id, epic_id=epic_id, req_id=requirement.id) %}
+{% set back = url_for('.index', project_id=project_id, epic_id=epic_id, req_id=requirement.id, sprint_id=source_sprint) %}
 {% block title %}{{ heading }} · REQ-{{ requirement.id }}{% endblock %}
 {% block content %}
 <a class="back" href="{{ back }}">← REQ-{{ requirement.id }} / Test senaryoları</a>

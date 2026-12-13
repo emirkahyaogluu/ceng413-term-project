@@ -13,6 +13,11 @@ bp = Blueprint(
 bp.register_blueprint(runs_bp)
 
 
+@bp.context_processor
+def sprint_navigation():
+    return {"source_sprint": request.args.get("sprint_id")}
+
+
 def get_requirement(conn, project_id, epic_id, req_id, *, lock=False):
     query = """SELECT r.id, r.name, r.acceptance_criteria, e.name AS epic_name,
                       (e.archived OR p.archived) AS archived
@@ -102,7 +107,7 @@ def form(project_id, epic_id, req_id, source_id=None):
                          for i, step in enumerate(steps, 1)],
                     )
                 return redirect(url_for(".index", project_id=project_id, epic_id=epic_id, req_id=req_id,
-                                        _anchor=f"case-{case_id}"), code=303)
+                                        sprint_id=request.args.get("sprint_id"), _anchor=f"case-{case_id}"), code=303)
     return render_template("case_form.html", requirement=requirement, name=name, steps=steps or [{}],
                            errors=errors, copying=source_id is not None, project_id=project_id,
                            epic_id=epic_id), 422 if errors else 200

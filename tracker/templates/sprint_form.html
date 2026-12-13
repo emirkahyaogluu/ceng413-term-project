@@ -31,7 +31,7 @@
   {% if sprint_id %}
   <section class="section"><h2>Sprint test sonuçları</h2>
     <ul class="rows">{% for item in choices if item.assigned %}
-      <li><a href="{{ url_for('projects.cases.index', project_id=project.id, epic_id=item.epic_id, req_id=item.id) }}">REQ-{{ item.id }} · {{ item.name }}</a>
+      <li><a href="{{ url_for('projects.cases.index', project_id=project.id, epic_id=item.epic_id, req_id=item.id, sprint_id=sprint_id) }}">REQ-{{ item.id }} · {{ item.name }}</a>
       <strong>{{ statuses[item.id] }}</strong></li>
     {% else %}<li>Bu sprinte henüz gereksinim eklenmedi.</li>{% endfor %}</ul>
   </section>{% endif %}

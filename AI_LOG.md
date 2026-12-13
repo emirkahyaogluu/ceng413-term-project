@@ -15,8 +15,9 @@ Yapay zekâ katkıları, yapılan düzeltmeler ve gözlenen hatalar burada tutul
 | 2026-12-12 | ChatGPT | Health ve veritabanı bağlantı testleri | Docker container yerel PostgreSQL ağına bağlandı. Health, readiness ve web arayüzü kontrolleri yapıldı. | Veritabanı tanımlanmadan readyz beklenen şekilde 503 döndü. Bağlantı sağlandıktan sonra healthz ve readyz 200 döndü. Mevcut proje kayıtlarının web arayüzünde görüntülendiği doğrulandı. |
 | 2026-12-12 | ChatGPT | GitHub Actions CI/CD | PostgreSQL test servisi, pytest, pip check, pip-audit ve Docker build aşamalarını içeren CI workflow hazırlandı. | ci.yml dosyasının konumuyla ilgili hata terminal komutlarıyla giderildi. Çalıştırma sonucu sonraki satırda kayıtlı. |
 | 2026-12-12 | OpenAI Codex | PR #1 için CI doğrulaması | `21a7575` commit’i için GitHub Actions sonucunu ve yerel PostgreSQL testlerini kontrol ettim. | Yerelde 21 test geçti. GitHub’da testler, bağımlılık tutarlılığı kontrolü, pip-audit taraması ve Docker imajının derlenmesi başarılı. [CENG413 CI #2](https://github.com/emirkahyaogluu/ceng413-term-project/actions/runs/48982700681) |
+| 2026-12-12 | OpenAI Codex | Sprintten test sonucu girişi | Test senaryosu ve sonuç formu bağlantıları başlangıçtaki sprint seçimini taşıyor. Kullanıcı kayıt sırasında seçimini değiştirebiliyor. | İki aktif sprintte seçim, sonucun doğru sprinte yazılması ve doğrudan giriş davranışı geçici PostgreSQL şemalarında doğrulandı. 24 test geçti. |
 
-## Doğrulama Sonuçları
+## İlk PR sürümünün doğrulama sonuçları (`21a7575`)
 
 - Python sürümü: 3.14.6
 - Yerel PostgreSQL sürümü: 16.15
